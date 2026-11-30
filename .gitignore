@@ -1,0 +1,20 @@
+# Dependências
+node_modules/
+
+# Arquivos de compilação
+dist/
+build/
+
+# Android
+android/.gradle/
+android/build/
+android/app/build/
+android/captures/
+
+# IDE
+.idea/
+*.iml
+
+# Sistema
+.DS_Store
+Thumbs.db

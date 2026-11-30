@@ -1,0 +1,136 @@
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { ArrowLeft, FilePlus2, FileText, Moon, Plus, Search, Settings2, Sun, Trash2, X, Palette, Check } from 'lucide-react'
+import Editor from './editor/Editor'
+import { deleteDocument, getDocument, getDocuments, saveDocument } from './db/documents'
+import type { DocumentRecord } from './types'
+import './styles.css'
+
+const emptyContent = { type: 'doc', content: [{ type: 'paragraph' }] }
+const makeId = () => globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(16).slice(2)}`
+const ACCENT_KEY = 'mobiletext-accent'
+const THEME_KEY = 'mobiletext-theme'
+const WALLPAPER_KEY = 'mobiletext-wallpaper'
+const WALLPAPER_WASH_KEY = 'mobiletext-wallpaper-wash'
+const FONT_KEY = 'mobiletext-font'
+const TOOLBAR_KEY = 'mobiletext-toolbar'
+
+export default function App() {
+  const [documents, setDocuments] = useState<DocumentRecord[]>([])
+  const [current, setCurrent] = useState<DocumentRecord | null>(null)
+  const [search, setSearch] = useState('')
+  const [dark, setDark] = useState(() => localStorage.getItem(THEME_KEY) === 'dark')
+  const [accent, setAccent] = useState(() => localStorage.getItem(ACCENT_KEY) || '#343a36')
+  const [settingsOpen, setSettingsOpen] = useState(false)
+  const [wallpaper, setWallpaper] = useState(() => localStorage.getItem(WALLPAPER_KEY) || '')
+  const [wallpaperWash, setWallpaperWash] = useState(() => Number(localStorage.getItem(WALLPAPER_WASH_KEY) ?? '0.82'))
+  const [font, setFont] = useState(() => localStorage.getItem(FONT_KEY) || 'Georgia')
+  const [toolbarPosition, setToolbarPosition] = useState(() => localStorage.getItem(TOOLBAR_KEY) || 'top')
+  const [saveState, setSaveState] = useState('Salvo neste dispositivo')
+
+  const refresh = useCallback(async () => setDocuments(await getDocuments()), [])
+  useEffect(() => { void refresh() }, [refresh])
+  useEffect(() => {
+    localStorage.setItem(THEME_KEY, dark ? 'dark' : 'light')
+    localStorage.setItem(ACCENT_KEY, accent)
+    localStorage.setItem(WALLPAPER_KEY, wallpaper)
+    localStorage.setItem(WALLPAPER_WASH_KEY, String(wallpaperWash))
+    localStorage.setItem(FONT_KEY, font)
+    localStorage.setItem(TOOLBAR_KEY, toolbarPosition)
+  }, [dark, accent, wallpaper, wallpaperWash, font, toolbarPosition])
+  useEffect(() => {
+    if (!current) return
+    setSaveState('Salvando…')
+    const timeout = window.setTimeout(async () => {
+      await saveDocument(current)
+      setSaveState('Salvo neste dispositivo')
+      await refresh()
+    }, 500)
+    return () => window.clearTimeout(timeout)
+  }, [current, refresh])
+
+  const createDocument = async () => {
+    const now = Date.now()
+    const document: DocumentRecord = { id: makeId(), title: 'Documento sem título', content: emptyContent, createdAt: now, updatedAt: now }
+    await saveDocument(document)
+    await refresh()
+    setCurrent(document)
+  }
+  const openDocument = async (id: string) => {
+    const document = await getDocument(id)
+    if (document) setCurrent(document)
+  }
+  const removeDocument = async (id: string) => {
+    if (!window.confirm('Excluir este documento? Essa ação não pode ser desfeita.')) return
+    await deleteDocument(id)
+    if (current?.id === id) setCurrent(null)
+    await refresh()
+  }
+  const filtered = useMemo(() => documents.filter((doc) => doc.title.toLowerCase().includes(search.toLowerCase())), [documents, search])
+
+  return (
+    <main className={dark ? 'app theme-dark' : 'app theme-light'} style={{ '--user-accent': accent, '--wallpaper-image': wallpaper ? `url(\"${wallpaper}\")` : 'none', '--wallpaper-wash': wallpaperWash, '--document-font': font } as React.CSSProperties}>
+      {current ? (
+        <section className="workspace">
+          <header className="editor-header">
+            <button className="plain-icon" aria-label="Voltar aos documentos" onClick={() => { void (async () => { await saveDocument(current); setCurrent(null); await refresh() })() }}><ArrowLeft size={19} /></button>
+            <div className="editor-heading">
+              <input className="document-title" value={current.title} aria-label="Nome do documento" onChange={(event) => { const title = event.target.value; setCurrent((doc) => doc ? { ...doc, title, updatedAt: Date.now() } : doc) }} />
+              <span className="save-state"><span className="save-indicator" />{saveState}</span>
+            </div>
+            <button className="plain-icon" aria-label="Configurações de aparência" onClick={() => setSettingsOpen(true)}><Settings2 size={19} /></button>
+          </header>
+          <Editor content={current.content} onChange={(content) => setCurrent((doc) => doc ? { ...doc, content, updatedAt: Date.now() } : doc)} toolbarPosition={toolbarPosition} />
+        </section>
+      ) : (
+        <section className="home">
+          <header className="home-header">
+            <div className="brand-lockup"><span className="brand-mark">M</span><span className="brand-name">mobiletext</span><span className="brand-divider" /><span className="eyebrow">ESCRITA LOCAL</span></div>
+            <button className="plain-icon" aria-label="Personalizar aparência" onClick={() => setSettingsOpen(true)}><Settings2 size={19} /></button>
+          </header>
+          <section className="home-intro">
+            <div><p className="section-kicker">SEU ESPAÇO DE TRABALHO</p><h1>Documentos</h1><p className="intro-copy">Escreva e organize seus textos. Tudo permanece neste dispositivo.</p></div>
+            <button className="create-button" onClick={() => void createDocument()}><Plus size={18} strokeWidth={2} /><span>Novo documento</span></button>
+          </section>
+          <div className="document-tools">
+            <label className="search-field"><Search size={17} /><input placeholder="Buscar documentos" value={search} onChange={(event) => setSearch(event.target.value)} />{search && <button className="clear-search" aria-label="Limpar busca" onClick={() => setSearch('')}><X size={15}/></button>}</label>
+            <span className="document-count">{filtered.length} {filtered.length === 1 ? 'documento' : 'documentos'}</span>
+          </div>
+          {filtered.length ? (
+            <div className="document-list">
+              <div className="list-heading"><span>NOME</span><span>ÚLTIMA ALTERAÇÃO</span><span /></div>
+              {filtered.map((doc) => <article className="document-row" key={doc.id}>
+                <button className="document-open" onClick={() => void openDocument(doc.id)}><FileText size={18} strokeWidth={1.6}/><strong>{doc.title || 'Documento sem título'}</strong></button>
+                <time>{new Date(doc.updatedAt).toLocaleDateString('pt-BR')}</time>
+                <button className="row-action" aria-label={`Excluir ${doc.title}`} onClick={() => void removeDocument(doc.id)}><Trash2 size={16}/></button>
+              </article>)}
+            </div>
+          ) : (
+            <div className="empty-state"><FilePlus2 size={29} strokeWidth={1.2}/><h2>{search ? 'Nenhum documento encontrado' : 'Comece com uma página em branco'}</h2><p>{search ? 'Experimente outro termo de busca.' : 'Crie seu primeiro documento. Ele será salvo automaticamente neste aparelho.'}</p>{!search && <button className="text-action" onClick={() => void createDocument()}>Criar documento <span>→</span></button>}</div>
+          )}
+          <footer className="home-footer"><span><i className="status-dot"/>Armazenamento local ativo</span><span>Seus arquivos não saem deste aparelho.</span></footer>
+        </section>
+      )}
+      {settingsOpen && <div className="settings-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSettingsOpen(false) }}>
+        <section className="settings-panel" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+          <header className="settings-header"><div><p className="section-kicker">APARÊNCIA</p><h2 id="settings-title">Personalização</h2></div><button className="plain-icon" aria-label="Fechar configurações" onClick={() => setSettingsOpen(false)}><X size={19}/></button></header>
+          <div className="setting-group"><span className="setting-label">Tema</span><div className="theme-options">
+            <button className={!dark ? 'theme-option selected' : 'theme-option'} onClick={() => setDark(false)}><Sun size={18}/>Claro {!dark && <Check size={15}/>}</button>
+            <button className={dark ? 'theme-option selected' : 'theme-option'} onClick={() => setDark(true)}><Moon size={18}/>Escuro {dark && <Check size={15}/>}</button>
+          </div></div>
+          <div className="setting-group"><span className="setting-label">Cor de destaque</span><label className="color-setting"><span><Palette size={17}/>Personalizar cor</span><input type="color" value={accent} onChange={(event) => setAccent(event.target.value)} aria-label="Escolher cor de destaque"/></label>
+            <div className="swatches">{['#343a36', '#315b76', '#76514a', '#665b83', '#58745b', '#9a6b35'].map((color) => <button key={color} className={accent === color ? 'swatch active' : 'swatch'} style={{ background: color }} aria-label={`Selecionar cor ${color}`} onClick={() => setAccent(color)}/>)}</div>
+          </div>
+          <div className="setting-group"><span className="setting-label">Plano de fundo do aplicativo</span>
+            <label className="wallpaper-upload">{wallpaper ? 'Trocar imagem' : 'Escolher imagem'}<input type="file" accept="image/*" onChange={(event) => { const file = event.target.files?.[0]; if (!file) return; if (!file.type.startsWith('image/')) return; const reader = new FileReader(); reader.onload = () => { const image = new Image(); image.onload = () => { const scale = Math.min(1, 1600 / image.width, 1600 / image.height); const canvas = document.createElement('canvas'); canvas.width = Math.round(image.width * scale); canvas.height = Math.round(image.height * scale); const context = canvas.getContext('2d'); context?.drawImage(image, 0, 0, canvas.width, canvas.height); const encoded = canvas.toDataURL('image/jpeg', 0.78); try { localStorage.setItem(WALLPAPER_KEY, encoded); setWallpaper(encoded) } catch { window.alert('A imagem é grande demais para o armazenamento local. Tente uma imagem menor.') } }; image.src = String(reader.result) }; reader.readAsDataURL(file); event.target.value = '' }} /></label>
+            {wallpaper && <><label className="range-setting"><span>Intensidade do fundo</span><input type="range" min="0.25" max="0.96" step="0.01" value={wallpaperWash} onChange={(event) => setWallpaperWash(Number(event.target.value))}/></label><button className="remove-wallpaper" onClick={() => setWallpaper('')}>Remover imagem de fundo</button></>}
+            <p className="setting-help">A imagem aparece somente na interface. O papel do documento continua branco na edição e na exportação.</p>
+          </div>
+          <div className="setting-group"><span className="setting-label">Fonte do documento</span><select className="setting-select" value={font} onChange={(event) => setFont(event.target.value)}><option value="Georgia">Georgia</option><option value="Arial">Arial</option><option value="Times New Roman">Times New Roman</option><option value="Verdana">Verdana</option><option value="Courier New">Courier New</option></select></div>
+          <div className="setting-group"><span className="setting-label">Posição da barra de ferramentas</span><div className="toolbar-options">{[['top','Superior'],['bottom','Inferior'],['left','Esquerda'],['right','Direita']].map(([value,label]) => <button key={value} className={toolbarPosition === value ? 'toolbar-option selected' : 'toolbar-option'} onClick={() => setToolbarPosition(value)}>{label}</button>)}</div></div>
+          <p className="settings-note">As preferências são salvas neste dispositivo. A barra lateral fica vertical em telas largas; em celulares, a barra inferior permanece horizontal para facilitar o toque.</p>
+          <button className="settings-done" onClick={() => setSettingsOpen(false)}>Concluir</button>
+        </section>
+      </div>}
+    </main>
+  )
+}
