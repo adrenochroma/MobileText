@@ -1,4 +1,4 @@
-# MobileText — versão 0.3 (personalização)
+# MobileText — versão 0.1 
 
 Editor de documentos local para Android, desenvolvido com React, TypeScript, Vite, Capacitor e Tiptap.
 
