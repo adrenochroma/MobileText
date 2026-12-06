@@ -15,9 +15,10 @@ type Props = {
   content: Record<string, unknown>
   onChange: (content: Record<string, unknown>) => void
   toolbarPosition?: string
+  documentTextColor?: string
 }
 
-export default function Editor({ content, onChange, toolbarPosition = 'top' }: Props) {
+export default function Editor({ content, onChange, toolbarPosition = 'top', documentTextColor = 'auto' }: Props) {
   const fileInput = useRef<HTMLInputElement>(null)
   const editor = useEditor({
     extensions: [
@@ -79,7 +80,7 @@ export default function Editor({ content, onChange, toolbarPosition = 'top' }: P
         <input ref={fileInput} hidden type="file" accept="image/*" onChange={(event) => { addImage(event.target.files?.[0]); event.target.value = '' }} />
       </div>
       <div className="page-viewport">
-        <div className="paper">
+        <div className="paper" style={{ '--document-text-color': documentTextColor === 'auto' ? 'var(--editor-auto-text)' : documentTextColor } as React.CSSProperties}>
           <EditorContent editor={editor} />
         </div>
       </div>

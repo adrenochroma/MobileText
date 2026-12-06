@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { ArrowLeft, FilePlus2, FileText, Moon, Plus, Search, Settings2, Sun, Trash2, X, Palette, Check } from 'lucide-react'
+import { ArrowLeft, FilePlus2, FileText, Moon, Plus, Search, Settings2, Sun, Trash2, X, Palette, Check, Download } from 'lucide-react'
 import Editor from './editor/Editor'
 import { deleteDocument, getDocument, getDocuments, saveDocument } from './db/documents'
 import type { DocumentRecord } from './types'
@@ -13,6 +13,7 @@ const WALLPAPER_KEY = 'mobiletext-wallpaper'
 const WALLPAPER_WASH_KEY = 'mobiletext-wallpaper-wash'
 const FONT_KEY = 'mobiletext-font'
 const TOOLBAR_KEY = 'mobiletext-toolbar'
+const DOCUMENT_TEXT_COLOR_KEY = 'mobiletext-document-text-color'
 
 export default function App() {
   const [documents, setDocuments] = useState<DocumentRecord[]>([])
@@ -25,6 +26,8 @@ export default function App() {
   const [wallpaperWash, setWallpaperWash] = useState(() => Number(localStorage.getItem(WALLPAPER_WASH_KEY) ?? '0.82'))
   const [font, setFont] = useState(() => localStorage.getItem(FONT_KEY) || 'Georgia')
   const [toolbarPosition, setToolbarPosition] = useState(() => localStorage.getItem(TOOLBAR_KEY) || 'top')
+  const [documentTextColor, setDocumentTextColor] = useState(() => localStorage.getItem(DOCUMENT_TEXT_COLOR_KEY) || 'auto')
+  const [exportMenuOpen, setExportMenuOpen] = useState(false)
   const [saveState, setSaveState] = useState('Salvo neste dispositivo')
 
   const refresh = useCallback(async () => setDocuments(await getDocuments()), [])
@@ -36,7 +39,8 @@ export default function App() {
     localStorage.setItem(WALLPAPER_WASH_KEY, String(wallpaperWash))
     localStorage.setItem(FONT_KEY, font)
     localStorage.setItem(TOOLBAR_KEY, toolbarPosition)
-  }, [dark, accent, wallpaper, wallpaperWash, font, toolbarPosition])
+    localStorage.setItem(DOCUMENT_TEXT_COLOR_KEY, documentTextColor)
+  }, [dark, accent, wallpaper, wallpaperWash, font, toolbarPosition, documentTextColor])
   useEffect(() => {
     if (!current) return
     setSaveState('Salvando…')
@@ -65,6 +69,17 @@ export default function App() {
     if (current?.id === id) setCurrent(null)
     await refresh()
   }
+  const exportDocument = (mode: 'a4' | 'visual') => {
+    setExportMenuOpen(false)
+    document.documentElement.dataset.exportMode = mode
+    const cleanup = () => {
+      delete document.documentElement.dataset.exportMode
+      window.removeEventListener('afterprint', cleanup)
+    }
+    window.addEventListener('afterprint', cleanup)
+    window.setTimeout(() => window.print(), 80)
+  }
+
   const filtered = useMemo(() => documents.filter((doc) => doc.title.toLowerCase().includes(search.toLowerCase())), [documents, search])
 
   return (
@@ -77,9 +92,16 @@ export default function App() {
               <input className="document-title" value={current.title} aria-label="Nome do documento" onChange={(event) => { const title = event.target.value; setCurrent((doc) => doc ? { ...doc, title, updatedAt: Date.now() } : doc) }} />
               <span className="save-state"><span className="save-indicator" />{saveState}</span>
             </div>
+            <div className="export-control">
+              <button className="export-trigger" aria-expanded={exportMenuOpen} onClick={() => setExportMenuOpen((open) => !open)}><Download size={16} /><span>Exportar</span></button>
+              {exportMenuOpen && <div className="export-menu" role="menu">
+                <button role="menuitem" onClick={() => exportDocument('a4')}><strong>Documento A4</strong><small>Folha branca, pronta para impressão acadêmica</small></button>
+                <button role="menuitem" onClick={() => exportDocument('visual')}><strong>Aparência do editor</strong><small>Preserva tema, imagem de fundo e cor do texto</small></button>
+              </div>}
+            </div>
             <button className="plain-icon" aria-label="Configurações de aparência" onClick={() => setSettingsOpen(true)}><Settings2 size={19} /></button>
           </header>
-          <Editor content={current.content} onChange={(content) => setCurrent((doc) => doc ? { ...doc, content, updatedAt: Date.now() } : doc)} toolbarPosition={toolbarPosition} />
+          <Editor content={current.content} onChange={(content) => setCurrent((doc) => doc ? { ...doc, content, updatedAt: Date.now() } : doc)} toolbarPosition={toolbarPosition} documentTextColor={documentTextColor} />
         </section>
       ) : (
         <section className="home">
@@ -123,9 +145,16 @@ export default function App() {
           <div className="setting-group"><span className="setting-label">Plano de fundo do aplicativo</span>
             <label className="wallpaper-upload">{wallpaper ? 'Trocar imagem' : 'Escolher imagem'}<input type="file" accept="image/*" onChange={(event) => { const file = event.target.files?.[0]; if (!file) return; if (!file.type.startsWith('image/')) return; const reader = new FileReader(); reader.onload = () => { const image = new Image(); image.onload = () => { const scale = Math.min(1, 1600 / image.width, 1600 / image.height); const canvas = document.createElement('canvas'); canvas.width = Math.round(image.width * scale); canvas.height = Math.round(image.height * scale); const context = canvas.getContext('2d'); context?.drawImage(image, 0, 0, canvas.width, canvas.height); const encoded = canvas.toDataURL('image/jpeg', 0.78); try { localStorage.setItem(WALLPAPER_KEY, encoded); setWallpaper(encoded) } catch { window.alert('A imagem é grande demais para o armazenamento local. Tente uma imagem menor.') } }; image.src = String(reader.result) }; reader.readAsDataURL(file); event.target.value = '' }} /></label>
             {wallpaper && <><label className="range-setting"><span>Intensidade do fundo</span><input type="range" min="0.25" max="0.96" step="0.01" value={wallpaperWash} onChange={(event) => setWallpaperWash(Number(event.target.value))}/></label><button className="remove-wallpaper" onClick={() => setWallpaper('')}>Remover imagem de fundo</button></>}
-            <p className="setting-help">A imagem aparece somente na interface. O papel do documento continua branco na edição e na exportação.</p>
+            <p className="setting-help">A imagem também pode aparecer na página durante a edição. Na exportação A4, o papel permanece branco; a exportação visual preserva este fundo.</p>
           </div>
           <div className="setting-group"><span className="setting-label">Fonte do documento</span><select className="setting-select" value={font} onChange={(event) => setFont(event.target.value)}><option value="Georgia">Georgia</option><option value="Arial">Arial</option><option value="Times New Roman">Times New Roman</option><option value="Verdana">Verdana</option><option value="Courier New">Courier New</option></select></div>
+          <div className="setting-group"><span className="setting-label">Cor do texto no editor</span>
+            <select className="setting-select" value={documentTextColor === 'auto' ? 'auto' : 'custom'} onChange={(event) => setDocumentTextColor(event.target.value === 'auto' ? 'auto' : (dark ? '#f1f1ed' : '#252525'))}>
+              <option value="auto">Automática (acompanha o tema)</option><option value="custom">Personalizada</option>
+            </select>
+            {documentTextColor !== 'auto' && <label className="color-setting"><span>Escolher cor da fonte</span><input type="color" value={documentTextColor} onChange={(event) => setDocumentTextColor(event.target.value)} aria-label="Escolher cor da fonte do documento"/></label>}
+            <p className="setting-help">A cor escolhida afeta a visualização no editor. A exportação A4 usa texto preto para manter a leitura e a impressão convencionais.</p>
+          </div>
           <div className="setting-group"><span className="setting-label">Posição da barra de ferramentas</span><div className="toolbar-options">{[['top','Superior'],['bottom','Inferior'],['left','Esquerda'],['right','Direita']].map(([value,label]) => <button key={value} className={toolbarPosition === value ? 'toolbar-option selected' : 'toolbar-option'} onClick={() => setToolbarPosition(value)}>{label}</button>)}</div></div>
           <p className="settings-note">As preferências são salvas neste dispositivo. A barra lateral fica vertical em telas largas; em celulares, a barra inferior permanece horizontal para facilitar o toque.</p>
           <button className="settings-done" onClick={() => setSettingsOpen(false)}>Concluir</button>
