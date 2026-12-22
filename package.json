@@ -11,16 +11,19 @@
   "dependencies": {
     "@capacitor/android": "^7.4.3",
     "@capacitor/core": "^7.4.3",
+    "@tiptap/extension-font-family": "^3.35.3",
     "@tiptap/extension-image": "^3.11.0",
     "@tiptap/extension-placeholder": "^3.11.0",
     "@tiptap/extension-text-align": "^3.11.0",
+    "@tiptap/extension-text-style": "^3.35.3",
     "@tiptap/extension-underline": "^3.11.0",
     "@tiptap/react": "^3.11.0",
     "@tiptap/starter-kit": "^3.11.0",
     "idb": "^8.0.3",
     "lucide-react": "^0.468.0",
     "react": "^19.0.0",
-    "react-dom": "^19.0.0"
+    "react-dom": "^19.0.0",
+    "tiptap-pagination-plus": "^3.1.0"
   },
   "devDependencies": {
     "@capacitor/cli": "^7.4.3",
