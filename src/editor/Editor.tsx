@@ -229,8 +229,33 @@ export default function Editor({ content, onChange, toolbarPosition = 'top', doc
   }
 
   const removeAuthor = (idx: number) => {
+    const target = authors[idx]
+    if (editor && target) {
+      // Procura e remove o parágrafo com o nome do autor no texto do documento
+      const targetName = target.name.trim().toLowerCase()
+      let foundFrom: number | null = null
+      let foundTo: number | null = null
+      editor.state.doc.descendants((node, pos) => {
+        if (foundFrom !== null) return false
+        if (node.type.name === 'paragraph' && node.attrs.textAlign === 'right') {
+          const clean = node.textContent.replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]+$/g, '').trim().toLowerCase()
+          if (clean === targetName) {
+            foundFrom = pos
+            foundTo = pos + node.nodeSize
+            return false
+          }
+        }
+      })
+      if (foundFrom !== null && foundTo !== null) {
+        editor.chain().focus().deleteRange({ from: foundFrom, to: foundTo }).run()
+      }
+    }
     saveAuthors(authors.filter((_, i) => i !== idx))
-    if (editingAuthorIdx === idx) { setEditingAuthorIdx(null); setAuthName(''); setAuthBiodata('') }
+    if (editingAuthorIdx === idx) {
+      setEditingAuthorIdx(null)
+      setAuthName('')
+      setAuthBiodata('')
+    }
   }
 
   const submitAuthor = (e: React.FormEvent) => {
@@ -545,6 +570,7 @@ export default function Editor({ content, onChange, toolbarPosition = 'top', doc
     </div>
   )
 }
+
 
 
 
