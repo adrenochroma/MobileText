@@ -1,12 +1,16 @@
-﻿import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { EditorContent, useEditor } from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
-import Image from '@tiptap/extension-image'
+import { ResizableImage } from './ResizableImage'
 import Underline from '@tiptap/extension-underline'
 import TextAlign from '@tiptap/extension-text-align'
 import Placeholder from '@tiptap/extension-placeholder'
 import { TextStyle } from '@tiptap/extension-text-style'
 import FontFamily from '@tiptap/extension-font-family'
+import { Table } from '@tiptap/extension-table'
+import { TableRow } from '@tiptap/extension-table-row'
+import { TableCell } from '@tiptap/extension-table-cell'
+import { TableHeader } from '@tiptap/extension-table-header'
 import { PaginationPlus } from 'tiptap-pagination-plus'
 import {
   AlignCenter, AlignJustify, AlignLeft, AlignRight, Bold, BookOpen, Heading1, Heading2,
@@ -83,6 +87,11 @@ export default function Editor({ content, onChange, toolbarPosition = 'top', doc
 
   const [pageNumPos, setPageNumPos] = useState<PageNumPosition>('top-right')
   const [showHelpModal, setShowHelpModal] = useState(false)
+  const [showTableModal, setShowTableModal] = useState(false)
+  const [tableRows, setTableRows] = useState(3)
+  const [tableCols, setTableCols] = useState(3)
+  const [tableHeaderRow, setTableHeaderRow] = useState(true)
+  const [tableCellColor, setTableCellColor] = useState('#1f242d')
 
   const [selectedFont, setSelectedFont] = useState(FONT_LIST[0].value)
   const [fontSize, setFontSize] = useState(12)
@@ -95,6 +104,22 @@ export default function Editor({ content, onChange, toolbarPosition = 'top', doc
       StarterKit,
       FontSize,
       FontFamily,
+      Table.configure({ resizable: false }),
+      TableRow,
+      TableHeader,
+      TableCell.extend({
+        addAttributes() {
+          return {
+            ...this.parent?.(),
+            backgroundColor: {
+              default: null,
+              parseHTML: (el: HTMLElement) => el.style.backgroundColor || null,
+              renderHTML: (attrs: { backgroundColor?: string | null }) =>
+                attrs.backgroundColor ? { style: `background-color: ${attrs.backgroundColor}` } : {},
+            },
+          }
+        },
+      }),
       PaginationPlus.configure({
         pageHeight: 1123,
         pageWidth: 794,
@@ -111,7 +136,7 @@ export default function Editor({ content, onChange, toolbarPosition = 'top', doc
         footerLeft: '',
       }),
       Underline,
-      Image.configure({ inline: false, allowBase64: true }),
+      ResizableImage.configure({ inline: false, allowBase64: true }),
       TextAlign.configure({ types: ['heading', 'paragraph'] }),
       Placeholder.configure({ placeholder: 'Comece a escrever seu documento...' }),
     ],
@@ -128,7 +153,17 @@ export default function Editor({ content, onChange, toolbarPosition = 'top', doc
       }
       const domSel = window.getSelection()
       if (!domSel || domSel.rangeCount === 0) return
-      const rect = domSel.getRangeAt(0).getBoundingClientRect()
+      // Nunca abre o menu de fonte quando estiver clicando/editando uma imagem
+          const activeNode = editor.state.selection as any
+          if (
+            document.body.classList.contains('mt-img-editing') ||
+            activeNode?.node?.type?.name === 'image' ||
+            (domSel.anchorNode && (domSel.anchorNode instanceof Element ? domSel.anchorNode : domSel.anchorNode.parentElement)?.closest('.mt-res-img'))
+          ) {
+            setSelectionMenu(null)
+            return
+          }
+          const rect = domSel.getRangeAt(0).getBoundingClientRect()
       if (rect.width === 0 && rect.height === 0) return
       const attrs = editor.getAttributes('textStyle') as { fontSize?: string; fontFamily?: string }
       if (attrs.fontSize) {
@@ -182,9 +217,20 @@ export default function Editor({ content, onChange, toolbarPosition = 'top', doc
     if (!file || !editor || !file.type.startsWith('image/')) return
     const reader = new FileReader()
     reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        editor.chain().focus().setImage({ src: reader.result, alt: file.name }).run()
+      if (typeof reader.result !== 'string') return
+      const img = new window.Image()
+      img.onload = () => {
+        const maxW = 900
+        const scale = Math.min(1, maxW / img.width)
+        const canvas = document.createElement('canvas')
+        canvas.width = Math.round(img.width * scale)
+        canvas.height = Math.round(img.height * scale)
+        const ctx = canvas.getContext('2d')
+        ctx?.drawImage(img, 0, 0, canvas.width, canvas.height)
+        const compressed = canvas.toDataURL('image/jpeg', 0.78)
+        editor.chain().focus().setImage({ src: compressed, alt: file.name }).run()
       }
+      img.src = reader.result
     }
     reader.readAsDataURL(file)
   }, [editor])
@@ -459,7 +505,54 @@ export default function Editor({ content, onChange, toolbarPosition = 'top', doc
             '--document-text-color': documentTextColor === 'auto' ? 'var(--editor-auto-text)' : documentTextColor,
           } as React.CSSProperties}
         >
-          <EditorContent editor={editor} />
+          {editor.isActive('table') && (
+            <div className="abnt-table-bar">
+              <button type="button" onClick={() => editor.chain().focus().addRowBefore().run()}>+ Linha ↑</button>
+              <button type="button" onClick={() => editor.chain().focus().addRowAfter().run()}>+ Linha ↓</button>
+              <button type="button" onClick={() => editor.chain().focus().deleteRow().run()}>− Linha</button>
+              <button type="button" onClick={() => editor.chain().focus().addColumnBefore().run()}>+ Col ←</button>
+              <button type="button" onClick={() => editor.chain().focus().addColumnAfter().run()}>+ Col →</button>
+              <button type="button" onClick={() => editor.chain().focus().deleteColumn().run()}>− Col</button>
+              <label title="Cor de fundo da célula">
+                Cor
+                <input
+                  type="color"
+                  value={tableCellColor}
+                  onChange={(e) => {
+                    setTableCellColor(e.target.value)
+                    editor.chain().focus().setCellAttribute('backgroundColor', e.target.value).run()
+                  }}
+                />
+              </label>
+              <button type="button" onClick={() => fileInput.current?.click()}>🖼️ Img</button>
+              <button type="button" onClick={() => editor.chain().focus().deleteTable().run()} style={{ color: '#f87171' }}>🗑 Tabela</button>
+            </div>
+          )}
+          <div
+            onPointerDownCapture={(e) => {
+              const t = e.target as HTMLElement
+              if (t.closest?.('.rm-page-header, .rm-page-footer, .rm-pagination-gap, .rm-page-break-gap, .page-break-gap, .rm-page-break')) {
+                e.preventDefault()
+                e.stopPropagation()
+              }
+            }}
+            onMouseDownCapture={(e) => {
+              const t = e.target as HTMLElement
+              if (t.closest?.('.rm-page-header, .rm-page-footer, .rm-pagination-gap, .rm-page-break-gap, .page-break-gap, .rm-page-break')) {
+                e.preventDefault()
+                e.stopPropagation()
+              }
+            }}
+            onClickCapture={(e) => {
+              const t = e.target as HTMLElement
+              if (t.closest?.('.rm-page-header, .rm-page-footer, .rm-pagination-gap, .rm-page-break-gap, .page-break-gap, .rm-page-break')) {
+                e.preventDefault()
+                e.stopPropagation()
+              }
+            }}
+          >
+            <EditorContent editor={editor} />
+          </div>
 
           {authors.length > 0 && (
             <div className="abnt-biodata-footer" title="Toque para editar a biodata">
@@ -484,6 +577,24 @@ export default function Editor({ content, onChange, toolbarPosition = 'top', doc
               <button type="button" onClick={() => { editor.chain().focus().insertContent('<h1 style="text-align: center;">TÍTULO DO ARTIGO</h1>').run(); setShowInsertMenu(false) }}>Título (Centralizado)</button>
               <button type="button" onClick={() => { editor.chain().focus().insertContent('<h2>1 SEÇÃO PRIMÁRIA</h2>').run(); setShowInsertMenu(false) }}>Seção Primária</button>
               <button type="button" onClick={insertSummary}>Sumário (NBR 6027)</button>
+              <button type="button" onClick={() => {
+                editor.chain().focus().insertContent(
+                  '<p class="abnt-resumo" style="text-indent: 0; line-height: 1.15; text-align: justify;"><strong>RESUMO:</strong> Escreva aqui o resumo em parágrafo único, sem recuo e com espaçamento simples.</p>' +
+                  '<p class="abnt-palavras-chave" style="text-indent: 0; line-height: 1.15; text-align: justify;"><strong>Palavras-chave:</strong> Palavra 1; Palavra 2; Palavra 3.</p><p></p>'
+                ).run()
+                setShowInsertMenu(false)
+              }}>Resumo + Palavras-chave</button>
+              <button type="button" onClick={() => {
+                editor.chain().focus().insertContent(
+                  '<h1 style="text-align: center;">REFERÊNCIAS</h1>' +
+                  '<p class="abnt-referencia" style="text-indent: 0; text-align: left; line-height: 1.15;">SOBRENOME, Nome. <strong>Título da obra</strong>. Cidade: Editora, ano.</p>'
+                ).run()
+                setShowInsertMenu(false)
+              }}>Referências (NBR 6023)</button>
+              <button type="button" onClick={() => {
+                setShowTableModal(true)
+                setShowInsertMenu(false)
+              }}>Inserir Tabela</button>
               <button type="button" onClick={openNewAuthor}><UserPlus size={15} /> Autor e Biodata</button>
               <button type="button" onClick={() => { setCitationType('short'); setShowCitationModal(true); setShowInsertMenu(false) }}><BookOpen size={15} /> Citação Curta</button>
               <button type="button" onClick={() => { setCitationType('long'); setShowCitationModal(true); setShowInsertMenu(false) }}><BookOpen size={15} /> Citação Longa (4cm)</button>
@@ -552,6 +663,44 @@ export default function Editor({ content, onChange, toolbarPosition = 'top', doc
         </div>
       )}
 
+      {showTableModal && (
+        <div className="abnt-modal-backdrop" onClick={() => setShowTableModal(false)}>
+          <form
+            className="abnt-modal"
+            onClick={(e) => e.stopPropagation()}
+            onSubmit={(e) => {
+              e.preventDefault()
+              editor.chain().focus().insertTable({
+                rows: Math.max(1, Math.min(20, tableRows)),
+                cols: Math.max(1, Math.min(10, tableCols)),
+                withHeaderRow: tableHeaderRow,
+              }).run()
+              setShowTableModal(false)
+            }}
+          >
+            <div className="abnt-modal-header">
+              <strong>Inserir Tabela Personalizada</strong>
+              <button type="button" className="plain-icon" onClick={() => setShowTableModal(false)}><X size={18} /></button>
+            </div>
+            <div className="abnt-row" style={{ gridTemplateColumns: '1fr 1fr' }}>
+              <label style={{ fontSize: 12 }}>
+                Linhas
+                <input className="abnt-input" type="number" min={1} max={20} value={tableRows} onChange={(e) => setTableRows(Number(e.target.value))} />
+              </label>
+              <label style={{ fontSize: 12 }}>
+                Colunas
+                <input className="abnt-input" type="number" min={1} max={10} value={tableCols} onChange={(e) => setTableCols(Number(e.target.value))} />
+              </label>
+            </div>
+            <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12 }}>
+              <input type="checkbox" checked={tableHeaderRow} onChange={(e) => setTableHeaderRow(e.target.checked)} />
+              Incluir linha de cabeçalho (negrito)
+            </label>
+            <button type="submit" className="abnt-submit">Criar tabela</button>
+          </form>
+        </div>
+      )}
+
       {showHelpModal && (
         <div className="abnt-modal-backdrop" onClick={() => setShowHelpModal(false)}>
           <div className="abnt-modal" onClick={(e) => e.stopPropagation()}>
@@ -570,6 +719,9 @@ export default function Editor({ content, onChange, toolbarPosition = 'top', doc
     </div>
   )
 }
+
+
+
 
 
 

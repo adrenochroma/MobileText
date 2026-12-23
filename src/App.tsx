@@ -43,7 +43,7 @@ export default function App() {
   }, [dark, accent, wallpaper, wallpaperWash, font, toolbarPosition, documentTextColor])
   useEffect(() => {
     if (!current) return
-    setSaveState('Salvando…')
+    setSaveState('Salvando...')
     const timeout = window.setTimeout(async () => {
       await saveDocument(current)
       setSaveState('Salvo neste dispositivo')
@@ -93,13 +93,13 @@ export default function App() {
               <span className="save-state"><span className="save-indicator" />{saveState}</span>
             </div>
             <div className="export-control">
-              <button className="export-trigger" aria-expanded={exportMenuOpen} onClick={() => setExportMenuOpen((open) => !open)}><Download size={16} /><span>Exportar</span></button>
+              <button className="export-trigger" aria-expanded={exportMenuOpen} onClick={() => setExportMenuOpen((open) => { if (!open) { setSettingsOpen?.(false); } return !open })}><Download size={16} /><span>Exportar</span></button>
               {exportMenuOpen && <div className="export-menu" role="menu">
                 <button role="menuitem" onClick={() => exportDocument('a4')}><strong>Documento A4</strong><small>Folha branca, pronta para impressão acadêmica</small></button>
-                <button role="menuitem" onClick={() => exportDocument('visual')}><strong>Aparência do editor</strong><small>Preserva tema, imagem de fundo e cor do texto</small></button>
+                <button role="menuitem" onClick={() => exportDocument('visual')}><strong>APARÊNCIA do editor</strong><small>Preserva tema, imagem de fundo e cor do texto</small></button>
               </div>}
             </div>
-            <button className="plain-icon" aria-label="Configurações de aparência" onClick={() => setSettingsOpen(true)}><Settings2 size={19} /></button>
+            <button className="plain-icon" aria-label="Configurações de APARÊNCIA" onClick={() => { setExportMenuOpen(false); setSettingsOpen(true) }}><Settings2 size={19} /></button>
           </header>
           <Editor content={current.content} onChange={(content) => setCurrent((doc) => doc ? { ...doc, content, updatedAt: Date.now() } : doc)} toolbarPosition={toolbarPosition} documentTextColor={documentTextColor} />
         </section>
@@ -107,7 +107,7 @@ export default function App() {
         <section className="home">
           <header className="home-header">
             <div className="brand-lockup"><span className="brand-mark">M</span><span className="brand-name">mobiletext</span><span className="brand-divider" /><span className="eyebrow">ESCRITA LOCAL</span></div>
-            <button className="plain-icon" aria-label="Personalizar aparência" onClick={() => setSettingsOpen(true)}><Settings2 size={19} /></button>
+            <button className="plain-icon" aria-label="Personalizar APARÊNCIA" onClick={() => { setExportMenuOpen(false); setSettingsOpen(true) }}><Settings2 size={19} /></button>
           </header>
           <section className="home-intro">
             <div><p className="section-kicker">SEU ESPAÇO DE TRABALHO</p><h1>Documentos</h1><p className="intro-copy">Escreva e organize seus textos. Tudo permanece neste dispositivo.</p></div>
@@ -119,7 +119,7 @@ export default function App() {
           </div>
           {filtered.length ? (
             <div className="document-list">
-              <div className="list-heading"><span>NOME</span><span>ÚLTIMA ALTERAÇÃO</span><span /></div>
+              <div className="document-list-head"><span>DOCUMENTO</span><span>ÚLTIMA ALTERAÇÃO</span><span /></div>
               {filtered.map((doc) => <article className="document-row" key={doc.id}>
                 <button className="document-open" onClick={() => void openDocument(doc.id)}><FileText size={18} strokeWidth={1.6}/><strong>{doc.title || 'Documento sem título'}</strong></button>
                 <time>{new Date(doc.updatedAt).toLocaleDateString('pt-BR')}</time>
@@ -127,7 +127,7 @@ export default function App() {
               </article>)}
             </div>
           ) : (
-            <div className="empty-state"><FilePlus2 size={29} strokeWidth={1.2}/><h2>{search ? 'Nenhum documento encontrado' : 'Comece com uma página em branco'}</h2><p>{search ? 'Experimente outro termo de busca.' : 'Crie seu primeiro documento. Ele será salvo automaticamente neste aparelho.'}</p>{!search && <button className="text-action" onClick={() => void createDocument()}>Criar documento <span>→</span></button>}</div>
+            <div className="empty-state"><FilePlus2 size={29} strokeWidth={1.2}/><h2>{search ? 'Nenhum documento encontrado' : 'Comece com uma página em branco'}</h2><p>{search ? 'Experimente outro termo de busca.' : 'Crie seu primeiro documento. Ele será salvo automaticamente neste aparelho.'}</p>{!search && <button className="text-action" onClick={() => void createDocument()}>Criar documento <span>�?'</span></button>}</div>
           )}
           <footer className="home-footer"><span><i className="status-dot"/>Armazenamento local ativo</span><span>Seus arquivos não saem deste aparelho.</span></footer>
         </section>
@@ -163,3 +163,5 @@ export default function App() {
     </main>
   )
 }
+
+
