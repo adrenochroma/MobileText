@@ -57,6 +57,16 @@ const toSup = (n: number) => String(n).split('').map((d) => supDigits[Number(d)]
 export default function Editor({ content, onChange, toolbarPosition = 'top', documentTextColor = 'auto' }: Props) {
   const fileInput = useRef<HTMLInputElement>(null)
   const [showInsertMenu, setShowInsertMenu] = useState(false)
+  const longPressTimer = useRef<number | null>(null)
+  const handleTouchStart = (e: React.TouchEvent) => {
+    const target = e.target as HTMLElement
+    // Se tocar em texto, parágrafo, título ou imagem, deixa a seleção nativa funcionar
+    if (target.closest('p, h1, h2, h3, blockquote, li, .mt-res-img')) return
+    longPressTimer.current = window.setTimeout(() => setShowInsertMenu(true), 550)
+  }
+  const handleTouchEnd = () => {
+    if (longPressTimer.current) window.clearTimeout(longPressTimer.current)
+  }
   const [showCitationModal, setShowCitationModal] = useState(false)
   const [citationType, setCitationType] = useState<'short' | 'long' | 'indirect'>('short')
   const [citText, setCitText] = useState('')
@@ -97,7 +107,6 @@ export default function Editor({ content, onChange, toolbarPosition = 'top', doc
   const [fontSize, setFontSize] = useState(12)
   const [selectionMenu, setSelectionMenu] = useState<{ x: number; y: number } | null>(null)
   const [showFontPopover, setShowFontPopover] = useState(false)
-  const longPressTimer = useRef<number | null>(null)
 
   const editor = useEditor({
     extensions: [
@@ -349,12 +358,6 @@ export default function Editor({ content, onChange, toolbarPosition = 'top', doc
     editor.chain().focus().insertContent(`<h1 style="text-align: center;">SUMÁRIO</h1>${tocBody}<p></p>`).run()
     setShowInsertMenu(false)
   }
-
-  const handleTouchStart = () => {
-    if (longPressTimer.current) window.clearTimeout(longPressTimer.current)
-    longPressTimer.current = window.setTimeout(() => setShowInsertMenu(true), 600)
-  }
-  const handleTouchEnd = () => { if (longPressTimer.current) window.clearTimeout(longPressTimer.current) }
 
   if (!editor) return null
 

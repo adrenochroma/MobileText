@@ -2124,3 +2124,207 @@ div[class*="drawer"] {
 .toolbar[data-position="right"] {
   justify-content: flex-start !important;
 }
+
+/* Habilita seleção de texto normal por toque/long-press no editor mobile */
+.paper,
+.document-content,
+.ProseMirror,
+.ProseMirror * {
+  -webkit-user-select: text !important;
+  user-select: text !important;
+  -webkit-touch-callout: default !important;
+  touch-action: pan-x pan-y !important;
+}
+
+/* Mantém apenas imagens livres sem seleção de texto ao arrastar */
+.mt-res-img,
+.mt-res-img-inner,
+.mt-res-img img {
+  -webkit-user-select: none !important;
+  user-select: none !important;
+}
+
+/* =========================================================
+   FOLHA ADAPTADA E CENTRALIZADA NO MOBILE (SEM CORTAR LADOS)
+   ========================================================= */
+@media (max-width: 820px) {
+  .page-viewport {
+    width: 100% !important;
+    max-width: 100% !important;
+    padding: 12px 8px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    overflow-x: hidden !important;
+    box-sizing: border-box !important;
+  }
+
+  .paper,
+  .document-page,
+  .page-canvas,
+  .a4-page {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    margin-left: auto !important;
+    margin-right: auto !important;
+    padding-left: 18px !important;
+    padding-right: 18px !important;
+    box-sizing: border-box !important;
+  }
+
+  .ProseMirror {
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+    overflow-wrap: break-word !important;
+    word-break: break-word !important;
+  }
+
+  .ProseMirror img,
+  .mt-res-img-inner {
+    max-width: 100% !important;
+    height: auto !important;
+  }
+}
+
+/* =========================================================
+   MODO IMPRESSÃO REAL NO MOBILE (ESCALA PROPORCIONAL A4)
+   Substitui o achatamento anterior por zoom proporcional
+   ========================================================= */
+@media (max-width: 820px) {
+  .page-viewport {
+    width: 100% !important;
+    max-width: 100% !important;
+    padding: 8px 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    overflow-x: hidden !important;
+  }
+
+  .paper,
+  .document-page,
+  .page-canvas,
+  .a4-page {
+    width: 794px !important;
+    min-width: 794px !important;
+    max-width: 794px !important;
+    padding-left: 113px !important;
+    padding-right: 76px !important;
+    margin-left: auto !important;
+    margin-right: auto !important;
+    zoom: calc((100vw - 16px) / 794) !important;
+  }
+
+  .ProseMirror {
+    width: auto !important;
+    max-width: none !important;
+  }
+}
+
+/* Libera arrastar/rolar para os lados no mobile sem cortar a esquerda */
+@media (max-width: 820px) {
+  .page-viewport {
+    overflow-x: auto !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+    touch-action: pan-x pan-y !important;
+    align-items: flex-start !important;
+  }
+
+  .paper,
+  .document-page,
+  .page-canvas,
+  .a4-page {
+    margin-left: auto !important;
+    margin-right: auto !important;
+    touch-action: pan-x pan-y !important;
+  }
+}
+
+/* =========================================================
+   TRAVA A4 REAL (794px) EM QUALQUER TELA
+   Garante que o número de linhas na tela seja IDÊNTICO ao PDF
+   ========================================================= */
+@media (max-width: 820px) {
+  .page-viewport {
+    width: 100% !important;
+    max-width: 100% !important;
+    overflow-x: auto !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+    touch-action: pan-x pan-y !important;
+    display: block !important;
+    padding: 12px !important;
+    box-sizing: border-box !important;
+  }
+
+  .paper,
+  .document-page,
+  .page-canvas,
+  .a4-page {
+    width: 794px !important;
+    min-width: 794px !important;
+    max-width: 794px !important;
+    zoom: 1 !important;
+    margin: 0 auto 16px auto !important;
+    padding-left: 113px !important;
+    padding-right: 76px !important;
+    box-sizing: border-box !important;
+  }
+
+  .ProseMirror {
+    width: auto !important;
+    max-width: none !important;
+    white-space: normal !important;
+    overflow-wrap: break-word !important;
+    word-break: normal !important;
+  }
+}
+
+/* Evita quebrar a linha no meio da palavra ao mudar o tamanho da fonte */
+.ProseMirror span {
+  display: inline !important;
+  white-space: inherit !important;
+}
+
+.ProseMirror p,
+.ProseMirror {
+  word-break: normal !important;
+  overflow-wrap: break-word !important;
+}
+
+/* Escala proporcional A4 (794px) sem alterar a largura real das linhas */
+@media (max-width: 820px) {
+  .page-viewport {
+    width: 100% !important;
+    max-width: 100% !important;
+    overflow-x: auto !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+    touch-action: pan-x pan-y !important;
+    padding: 10px 0 !important;
+  }
+
+  .paper,
+  .document-page,
+  .page-canvas,
+  .a4-page {
+    width: 794px !important;
+    min-width: 794px !important;
+    max-width: 794px !important;
+    margin: 0 auto 16px auto !important;
+    padding-left: 113px !important;
+    padding-right: 76px !important;
+    zoom: calc((100vw - 20px) / 794) !important;
+    box-sizing: border-box !important;
+  }
+
+  .ProseMirror {
+    width: 100% !important;
+    max-width: 100% !important;
+    word-break: normal !important;
+    overflow-wrap: break-word !important;
+  }
+}
