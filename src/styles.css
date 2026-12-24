@@ -1832,3 +1832,295 @@ div[class*="drawer"] {
   opacity: 0.7 !important;
 }
 
+
+/* =========================================================
+   BARRA DE FERRAMENTAS RESPONSIVA (QUEBRA LINHA NO MOBILE)
+   ========================================================= */
+.toolbar,
+.editor-toolbar {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  gap: 4px !important;
+  height: auto !important;
+  min-height: 44px !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  overflow-x: visible !important;
+  box-sizing: border-box !important;
+}
+
+.toolbar > *,
+.editor-toolbar > * {
+  flex-shrink: 0 !important;
+}
+
+/* 1. Barra sempre ACIMA do rodapé/biodata ao rolar */
+.toolbar,
+.editor-toolbar {
+  z-index: 150 !important;
+}
+
+.abnt-biodata-footer,
+.biodata-footer,
+.page-footer {
+  z-index: 2 !important;
+}
+
+/* 2. Barra na LATERAL (esquerda/direita) fina, sem ocupar a tela toda */
+.toolbar-left .toolbar,
+.toolbar-right .toolbar,
+.editor-layout.toolbar-left .toolbar,
+.editor-layout.toolbar-right .toolbar,
+.toolbar[data-position="left"],
+.toolbar[data-position="right"] {
+  width: 56px !important;
+  min-width: 56px !important;
+  max-width: 56px !important;
+  flex-direction: column !important;
+  flex-wrap: nowrap !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+}
+
+/* 1. Hierarquia correta de camadas: Biodata (1) < Barra (10) < Header/Menus/Personalização (200+) */
+.abnt-biodata-footer,
+.biodata-footer,
+.page-footer {
+  z-index: 1 !important;
+}
+
+.toolbar,
+.editor-toolbar {
+  z-index: 10 !important;
+}
+
+.editor-header {
+  z-index: 50 !important;
+}
+
+.settings-drawer,
+.personalization-drawer,
+.appearance-drawer,
+.drawer-panel,
+.settings-panel,
+aside[class*="settings"],
+div[class*="drawer"],
+div[class*="modal"],
+div[class*="popover"],
+div[class*="menu"] {
+  z-index: 200 !important;
+}
+
+/* 2. Remove o vão na parte de baixo quando a barra está na lateral */
+.toolbar-left .toolbar,
+.toolbar-right .toolbar,
+.editor-layout.toolbar-left .toolbar,
+.editor-layout.toolbar-right .toolbar,
+.toolbar[data-position="left"],
+.toolbar[data-position="right"] {
+  min-height: calc(100vh - 58px) !important;
+  height: auto !important;
+  align-self: stretch !important;
+}
+
+/* 1. Dá respiro no topo do painel de Personalização */
+.settings-drawer,
+.personalization-drawer,
+.appearance-drawer,
+.drawer-panel,
+.settings-panel,
+aside[class*="settings"],
+div[class*="drawer"] {
+  padding-top: 24px !important;
+  top: 0 !important;
+}
+
+/* 2. Barra lateral: ícones acompanham a rolagem sem vão embaixo */
+.toolbar-left .toolbar,
+.toolbar-right .toolbar,
+.editor-layout.toolbar-left .toolbar,
+.editor-layout.toolbar-right .toolbar,
+.toolbar[data-position="left"],
+.toolbar[data-position="right"] {
+  position: sticky !important;
+  top: 58px !important;
+  height: calc(100vh - 58px) !important;
+  min-height: calc(100vh - 58px) !important;
+  align-self: flex-start !important;
+  overflow-y: auto !important;
+}
+
+/* 1. Painel de Personalização perfeitamente alinhado abaixo do header (sem cortar o título) */
+.settings-drawer,
+.personalization-drawer,
+.appearance-drawer,
+.drawer-panel,
+.settings-panel,
+aside[class*="settings"],
+div[class*="drawer"] {
+  top: 58px !important;
+  height: calc(100dvh - 58px) !important;
+  max-height: calc(100dvh - 58px) !important;
+  padding-top: 20px !important;
+  z-index: 400 !important;
+  overflow-y: auto !important;
+}
+
+/* 2. Garante que o menu e os painéis de edição da imagem apareçam sempre por cima */
+.mt-res-img-toolbar-wrap,
+.mt-res-img-toolbar,
+.mt-res-img-subtoolbar,
+.mt-meta-panel,
+.mt-crop-panel {
+  z-index: 120 !important;
+}
+
+/* 3. Evita que o navegador tente cancelar o touchmove durante o arraste da imagem */
+.mt-res-img,
+.mt-res-img img {
+  touch-action: none !important;
+}
+
+/* Painel de Personalização SEMPRE acima do header e da barra, sem cortar o título */
+.settings-backdrop {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 9999 !important;
+  background: rgba(0, 0, 0, 0.45) !important;
+  display: flex !important;
+  justify-content: flex-end !important;
+}
+
+.settings-panel {
+  position: relative !important;
+  top: 0 !important;
+  height: 100dvh !important;
+  max-height: 100dvh !important;
+  overflow-y: auto !important;
+  padding-top: 24px !important;
+  box-sizing: border-box !important;
+  z-index: 10000 !important;
+}
+
+.settings-header {
+  margin-top: 0 !important;
+  padding-top: 8px !important;
+}
+
+/* Garante que o menu de edição da imagem fique visível acima do texto */
+.mt-res-img-toolbar-wrap,
+.mt-res-img-toolbar,
+.mt-res-img-subtoolbar,
+.mt-meta-panel,
+.mt-crop-panel {
+  z-index: 250 !important;
+}
+
+/* Garante que o menu de edição da imagem nunca seja cortado e sempre fique visível */
+.mt-res-img,
+.mt-res-img-inner {
+  position: relative !important;
+  overflow: visible !important;
+}
+
+.mt-res-img.is-selected {
+  z-index: 300 !important;
+}
+
+.mt-res-img-toolbar-wrap {
+  position: absolute !important;
+  top: 8px !important;
+  bottom: auto !important;
+  left: 50% !important;
+  transform: translateX(-50%) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  gap: 6px !important;
+  z-index: 350 !important;
+  pointer-events: auto !important;
+}
+
+.mt-res-img-toolbar,
+.mt-res-img-subtoolbar {
+  display: flex !important;
+  pointer-events: auto !important;
+}
+
+/* 1. Remove o "bloco invisível" ao lado direito da imagem */
+.mt-res-img {
+  pointer-events: none !important;
+}
+
+.mt-res-img-inner,
+.mt-res-img-toolbar-wrap,
+.mt-res-img-toolbar,
+.mt-res-img-subtoolbar,
+.mt-meta-panel,
+.mt-crop-panel {
+  pointer-events: auto !important;
+}
+
+/* 2. Menu de botões SEMPRE acima da imagem (sem cobrir o painel de recorte) */
+.mt-res-img-toolbar-wrap {
+  position: absolute !important;
+  top: auto !important;
+  bottom: calc(100% + 10px) !important;
+  left: 0 !important;
+  transform: none !important;
+  align-items: flex-start !important;
+  z-index: 360 !important;
+}
+
+.mt-res-img.align-right .mt-res-img-toolbar-wrap {
+  left: auto !important;
+  right: 0 !important;
+  align-items: flex-end !important;
+}
+
+.mt-res-img.align-center .mt-res-img-toolbar-wrap {
+  left: 50% !important;
+  transform: translateX(-50%) !important;
+  align-items: center !important;
+}
+
+/* 3. Painel de recorte compacto e com todas as barras perfeitamente alinhadas */
+.mt-crop-panel {
+  width: 235px !important;
+  max-width: min(90vw, 240px) !important;
+  padding: 10px 12px !important;
+  gap: 8px !important;
+  z-index: 340 !important;
+}
+
+.mt-crop-panel label > span,
+.mt-crop-panel > div > span:first-child {
+  min-width: 68px !important;
+  width: 68px !important;
+  flex-shrink: 0 !important;
+  font-size: 11px !important;
+}
+
+.mt-crop-panel input[type="range"] {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  width: 100% !important;
+  margin: 0 !important;
+}
+
+/* Centraliza os itens da barra de ferramentas no topo e em baixo */
+.toolbar,
+.editor-toolbar {
+  justify-content: center !important;
+}
+
+/* Mantém o alinhamento normal quando estiver na lateral */
+.toolbar-left .toolbar,
+.toolbar-right .toolbar,
+.editor-layout.toolbar-left .toolbar,
+.editor-layout.toolbar-right .toolbar,
+.toolbar[data-position="left"],
+.toolbar[data-position="right"] {
+  justify-content: flex-start !important;
+}
