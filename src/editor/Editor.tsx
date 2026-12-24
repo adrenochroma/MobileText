@@ -13,7 +13,7 @@ import { TableCell } from '@tiptap/extension-table-cell'
 import { TableHeader } from '@tiptap/extension-table-header'
 import { PaginationPlus } from 'tiptap-pagination-plus'
 import {
-  AlignCenter, AlignJustify, AlignLeft, AlignRight, Bold, BookOpen, Heading1, Heading2,
+  AlignCenter, AlignJustify, AlignLeft, AlignRight, Bold, BookOpen,
   HelpCircle, ImagePlus, Italic, List, ListOrdered, Plus, Quote, Redo2, Strikethrough,
   Trash2, Underline as UnderlineIcon, Undo2, UserPlus, X,
 } from 'lucide-react'
@@ -57,6 +57,25 @@ const toSup = (n: number) => String(n).split('').map((d) => supDigits[Number(d)]
 export default function Editor({ content, onChange, toolbarPosition = 'top', documentTextColor = 'auto' }: Props) {
   const fileInput = useRef<HTMLInputElement>(null)
   const [showInsertMenu, setShowInsertMenu] = useState(false)
+  const [toolbarExpanded, setToolbarExpanded] = useState(false)
+  const [showHeadingMenu, setShowHeadingMenu] = useState(false)
+  useEffect(() => {
+    const handleOutside = (e: MouseEvent | TouchEvent) => {
+      const target = e.target as HTMLElement | null
+      if (!target) return
+      if (!target.closest('.toolbar') && !target.closest('.heading-menu') && !target.closest('.heading-dropdown') && !target.closest('.toolbar-expand-btn')) {
+        setShowHeadingMenu(false)
+        setToolbarExpanded(false)
+        setShowInsertMenu(false)
+      }
+    }
+    document.addEventListener('mousedown', handleOutside)
+    document.addEventListener('touchstart', handleOutside, { passive: true })
+    return () => {
+      document.removeEventListener('mousedown', handleOutside)
+      document.removeEventListener('touchstart', handleOutside)
+    }
+  }, [])
   const longPressTimer = useRef<number | null>(null)
   const handleTouchStart = (e: React.TouchEvent) => {
     const target = e.target as HTMLElement
@@ -364,8 +383,6 @@ export default function Editor({ content, onChange, toolbarPosition = 'top', doc
   const tools = [
     { label: 'Desfazer', icon: Undo2, action: () => editor.chain().focus().undo().run(), disabled: !editor.can().undo() },
     { label: 'Refazer', icon: Redo2, action: () => editor.chain().focus().redo().run(), disabled: !editor.can().redo() },
-    { label: 'Título 1', icon: Heading1, action: () => editor.chain().focus().toggleHeading({ level: 1 }).run(), active: editor.isActive('heading', { level: 1 }) },
-    { label: 'Título 2', icon: Heading2, action: () => editor.chain().focus().toggleHeading({ level: 2 }).run(), active: editor.isActive('heading', { level: 2 }) },
     { label: 'Negrito', icon: Bold, action: () => editor.chain().focus().toggleBold().run(), active: editor.isActive('bold') },
     { label: 'Itálico', icon: Italic, action: () => editor.chain().focus().toggleItalic().run(), active: editor.isActive('italic') },
     { label: 'Sublinhado', icon: UnderlineIcon, action: () => editor.chain().focus().toggleUnderline().run(), active: editor.isActive('underline') },
@@ -381,7 +398,67 @@ export default function Editor({ content, onChange, toolbarPosition = 'top', doc
 
   return (
     <div className={`editor-shell toolbar-${toolbarPosition}`}>
-      <div className="toolbar" role="toolbar" aria-label="Formatação do texto">
+      <div className={`toolbar${toolbarExpanded ? ' is-expanded' : ''}`} role="toolbar" aria-label="Formatação do texto">
+        <button
+          type="button"
+          className="tool-button toolbar-expand-btn"
+          aria-label={toolbarExpanded ? 'Recolher opções' : 'Expandir opções'}
+          onClick={() => setToolbarExpanded(v => !v)}
+          title={toolbarExpanded ? 'Recolher barra' : 'Mais opções'}
+        >
+          {toolbarExpanded ? '▲' : '▼'}
+        </button>
+                <div className="heading-dropdown">
+          <button
+            type="button"
+            className="toolbar-select heading-trigger"
+            aria-label="Estilo do texto"
+            onClick={() => setShowHeadingMenu(v => !v)}
+          >
+            <span>
+              {editor.isActive('heading', { level: 1 }) ? 'Título 1' :
+               editor.isActive('heading', { level: 2 }) ? 'Título 2' :
+               editor.isActive('heading', { level: 3 }) ? 'Subtítulo' : 'Normal'}
+            </span>
+            <span className="heading-caret">▾</span>
+          </button>
+          {showHeadingMenu && (
+            <div className="heading-menu" role="menu">
+              <button
+                type="button"
+                className={editor.isActive('paragraph') && !editor.isActive('heading') ? 'active' : ''}
+                onClick={() => { editor.chain().focus().setParagraph().run(); setShowHeadingMenu(false) }}
+              >
+                <span className="hm-normal">Texto normal</span>
+                <span className="hm-size">12pt</span>
+              </button>
+              <button
+                type="button"
+                className={editor.isActive('heading', { level: 1 }) ? 'active' : ''}
+                onClick={() => { editor.chain().focus().setHeading({ level: 1 }).run(); setShowHeadingMenu(false) }}
+              >
+                <span className="hm-h1">Título 1</span>
+                <span className="hm-size">14pt · Negrito</span>
+              </button>
+              <button
+                type="button"
+                className={editor.isActive('heading', { level: 2 }) ? 'active' : ''}
+                onClick={() => { editor.chain().focus().setHeading({ level: 2 }).run(); setShowHeadingMenu(false) }}
+              >
+                <span className="hm-h2">Título 2</span>
+                <span className="hm-size">13pt · Negrito</span>
+              </button>
+              <button
+                type="button"
+                className={editor.isActive('heading', { level: 3 }) ? 'active' : ''}
+                onClick={() => { editor.chain().focus().setHeading({ level: 3 }).run(); setShowHeadingMenu(false) }}
+              >
+                <span className="hm-h3">Subtítulo</span>
+                <span className="hm-size">12pt · Destaque</span>
+              </button>
+            </div>
+          )}
+        </div>
         {tools.map(({ label, icon: Icon, action, active, disabled }) => (
           <button key={label} className={`tool-button ${active ? 'active' : ''}`} title={label} aria-label={label} disabled={disabled} onClick={action}>
             <Icon size={18} />
