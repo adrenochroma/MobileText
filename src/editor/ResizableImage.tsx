@@ -63,109 +63,95 @@ function ResizableImageView({ node, updateAttributes, deleteNode, editor, getPos
     setEditingMeta(false)
   }
 
-  // Arraste livre (translate) — só ativo quando flowMode === false
+  const getPaperScale = () => {
+    const paper = boxRef.current?.closest('.paper') as HTMLElement | null
+    if (!paper) return 1
+    const val = parseFloat(window.getComputedStyle(paper).getPropertyValue('--paper-scale'))
+    return Number.isFinite(val) && val > 0 ? val : 1
+  }
+
+  // Arraste em modo fluxo (somente quando a imagem já está selecionada e após arrastar > 12px)
   const onTouchStartDrag = (e: React.TouchEvent) => {
-    if (flowMode) {
-      if ((e.target as HTMLElement).closest('button, input, .mt-handle, .mt-crop-panel, .mt-meta-panel, .mt-res-img-toolbar')) {
-        return
-      }
-      const touch = e.touches[0]
-      if (!touch || !editor || typeof getPos !== 'function') return
-
-      // Cria a linha guia visual que acompanha o dedo
-      const indicator = document.createElement('div')
-      indicator.style.cssText = 'position:fixed;left:8%;right:8%;height:3px;background:#6366f1;border-radius:999px;z-index:9999;pointer-events:none;box-shadow:0 0 8px rgba(99,102,241,0.7);display:none;'
-      document.body.appendChild(indicator)
-
-      let targetPos: number | null = null
-
-      const onFlowMove = (ev: TouchEvent) => {
-        const t = ev.touches[0]
-        if (!t) return
-        ev.preventDefault()
-
-        // Auto-scroll suave ao chegar perto das bordas
-        if (t.clientY < 140) window.scrollBy(0, -14)
-        else if (t.clientY > window.innerHeight - 110) window.scrollBy(0, 14)
-
-        // Encontra exatamente qual linha/bloco está embaixo do dedo
-        const coords = editor.view.posAtCoords({ left: t.clientX, top: t.clientY })
-        if (coords) {
-          const { doc } = editor.state
-          const $p = doc.resolve(coords.pos)
-          const idx = $p.index(0)
-          let acc = 0
-          for (let i = 0; i < idx; i++) acc += doc.child(i).nodeSize
-          targetPos = acc
-          indicator.style.display = 'block'
-          indicator.style.top = `${t.clientY}px`
-        }
-      }
-
-      const onFlowEnd = () => {
-        window.removeEventListener('touchmove', onFlowMove)
-        window.removeEventListener('touchend', onFlowEnd)
-        indicator.remove()
-
-        if (targetPos === null) return
-        try {
-          const fromPos = getPos()
-          const { doc, tr } = editor.state
-          const nodeAtFrom = doc.nodeAt(fromPos)
-          if (!nodeAtFrom || targetPos === fromPos || targetPos === fromPos + nodeAtFrom.nodeSize) return
-
-          if (targetPos < fromPos) {
-            tr.delete(fromPos, fromPos + nodeAtFrom.nodeSize)
-            tr.insert(targetPos, nodeAtFrom)
-          } else {
-            tr.insert(targetPos, nodeAtFrom)
-            tr.delete(fromPos, fromPos + nodeAtFrom.nodeSize)
-          }
-          editor.view.dispatch(tr.scrollIntoView())
-        } catch {}
-      }
-
-      window.addEventListener('touchmove', onFlowMove, { passive: false })
-      window.addEventListener('touchend', onFlowEnd)
-      return
-    }
+    if (!flowMode) return
+    if (e.touches.length !== 1) return
     if ((e.target as HTMLElement).closest('button, input, .mt-handle, .mt-crop-panel, .mt-meta-panel, .mt-res-img-toolbar')) {
       return
     }
+    if (!open) return
     const touch = e.touches[0]
-    if (!touch) return
-    e.stopPropagation()
-    setOpen(true)
-
-    const box = boxRef.current
-    if (!box) return
+    if (!touch || !editor || typeof getPos !== 'function') return
 
     const startX = touch.clientX
     const startY = touch.clientY
-    const originX = Number(posX) || 0
-    const originY = Number(posY) || 0
-    let lastX = originX
-    let lastY = originY
+    let dragging = false
+    let indicator: HTMLDivElement | null = null
+    let targetPos: number | null = null
 
-    const onMove = (ev: TouchEvent) => {
+    const onFlowMove = (ev: TouchEvent) => {
+      if (ev.touches.length !== 1) {
+        onFlowEnd()
+        return
+      }
       const t = ev.touches[0]
       if (!t) return
-      ev.preventDefault()
-      lastX = Math.round(originX + (t.clientX - startX))
-      lastY = Math.round(originY + (t.clientY - startY))
-      box.style.transform = `translate(${lastX}px, ${lastY}px)`
-    }
 
-    const onEnd = () => {
-      window.removeEventListener('touchmove', onMove)
-      window.removeEventListener('touchend', onEnd)
-      if (lastX !== originX || lastY !== originY) {
-        updateAttributes({ posX: lastX, posY: lastY })
+      if (!dragging) {
+        if (Math.hypot(t.clientX - startX, t.clientY - startY) < 12) return
+        dragging = true
+        indicator = document.createElement('div')
+        indicator.style.cssText = 'position:fixed;left:8%;right:8%;height:3px;background:#6366f1;border-radius:999px;z-index:9999;pointer-events:none;box-shadow:0 0 8px rgba(99,102,241,0.7);display:none;'
+        document.body.appendChild(indicator)
+      }
+
+      ev.preventDefault()
+
+      const vp = boxRef.current?.closest('.page-viewport') as HTMLElement | null
+      if (vp) {
+        if (t.clientY < 140) vp.scrollTop -= 14
+        else if (t.clientY > window.innerHeight - 110) vp.scrollTop += 14
+      }
+
+      const coords = editor.view.posAtCoords({ left: t.clientX, top: t.clientY })
+      if (coords && indicator) {
+        const { doc } = editor.state
+        const $p = doc.resolve(coords.pos)
+        const idx = $p.index(0)
+        let acc = 0
+        for (let i = 0; i < idx; i++) acc += doc.child(i).nodeSize
+        targetPos = acc
+        indicator.style.display = 'block'
+        indicator.style.top = `${t.clientY}px`
       }
     }
 
-    window.addEventListener('touchmove', onMove, { passive: false })
-    window.addEventListener('touchend', onEnd)
+    const onFlowEnd = () => {
+      window.removeEventListener('touchmove', onFlowMove)
+      window.removeEventListener('touchend', onFlowEnd)
+      window.removeEventListener('touchcancel', onFlowEnd)
+      indicator?.remove()
+      indicator = null
+
+      if (!dragging || targetPos === null) return
+      try {
+        const fromPos = getPos()
+        const { doc, tr } = editor.state
+        const nodeAtFrom = doc.nodeAt(fromPos)
+        if (!nodeAtFrom || targetPos === fromPos || targetPos === fromPos + nodeAtFrom.nodeSize) return
+
+        if (targetPos < fromPos) {
+          tr.delete(fromPos, fromPos + nodeAtFrom.nodeSize)
+          tr.insert(targetPos, nodeAtFrom)
+        } else {
+          tr.insert(targetPos, nodeAtFrom)
+          tr.delete(fromPos, fromPos + nodeAtFrom.nodeSize)
+        }
+        editor.view.dispatch(tr.scrollIntoView())
+      } catch {}
+    }
+
+    window.addEventListener('touchmove', onFlowMove, { passive: false })
+    window.addEventListener('touchend', onFlowEnd)
+    window.addEventListener('touchcancel', onFlowEnd)
   }
 
   const onFreeDragStart = (e: React.PointerEvent) => {
@@ -205,10 +191,11 @@ function ResizableImageView({ node, updateAttributes, deleteNode, editor, getPos
     let lastY = originY
     let rafId = 0
 
+    const scale = getPaperScale()
     const updatePos = () => {
       const scrollDelta = getScrollY() - startScrollY
-      lastX = Math.round(originX + (lastClientX - startX))
-      lastY = Math.round(originY + (lastClientY - startY) + scrollDelta)
+      lastX = Math.round(originX + (lastClientX - startX) / scale)
+      lastY = Math.round(originY + (lastClientY - startY + scrollDelta) / scale)
       box.style.transform = `translate(${lastX}px, ${lastY}px)`
     }
 
@@ -264,18 +251,19 @@ function ResizableImageView({ node, updateAttributes, deleteNode, editor, getPos
     const el = imgRef.current
     if (!box || !el) return
 
+    const scale = getPaperScale()
     const rect = el.getBoundingClientRect()
     const startX = e.clientX
     const startY = e.clientY
-    const startW = rect.width
-    const startH = rect.height
+    const startW = rect.width / scale
+    const startH = rect.height / scale
     let nextW = startW
     let nextH = startH
 
     const onMove = (ev: PointerEvent) => {
-      const dx = ev.clientX - startX
-      const dy = ev.clientY - startY
-      nextW = Math.max(60, Math.min(680, startW + (dir === 's' ? 0 : dx)))
+      const dx = (ev.clientX - startX) / scale
+      const dy = (ev.clientY - startY) / scale
+      nextW = Math.max(60, Math.min(605, startW + (dir === 's' ? 0 : dx)))
       nextH = dir === 'e' ? startH : Math.max(40, Math.min(720, startH + dy))
       box.style.width = `${Math.round(nextW)}px`
       if (freeStretch && dir !== 'e') {

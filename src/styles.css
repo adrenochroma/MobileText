@@ -1,7 +1,6 @@
-
-/* =========================================
-   MOBILETEXT â€” ESTILOS GERAIS
-   ========================================= */
+/* =========================================================
+   MOBILETEXT — ESTILOS CONSOLIDADOS (CLARO + ESCURO + A4)
+   ========================================================= */
 
 * {
   box-sizing: border-box;
@@ -16,33 +15,101 @@
   font-weight: 400;
   color-scheme: light;
 
-  --bg: #f7f7f5;
-  --surface: #fff;
-  --paper: #fff;
-  --editor-auto-text: #252525;
-  --text: #202320;
-  --muted: #777c77;
-  --line: #dedfda;
-  --soft: #eeefeb;
+  --header-h: 56px;
+  --toolbar-h: 46px;
+  --side-toolbar-w: 60px;
+
+  /* Tema Claro (padrão) */
+  --bg: #f4f5f2;
+  --workspace-bg: #e2e4df;
+  --surface: #ffffff;
+  --surface-elevated: #ffffff;
+  --paper: #ffffff;
+  --paper-overlay: 255, 255, 255;
+  --paper-border: #bfc4bc;
+  --paper-shadow: 0 2px 14px rgba(0, 0, 0, 0.1);
+  --editor-auto-text: #1c1e1c;
+  --text: #1c1e1c;
+  --muted: #5f655f;
+  --line: #d6d9d2;
+  --soft: #eceee9;
+  --control-bg: #f2f3ef;
+  --control-hover: #e5e8e1;
+  --popover-shadow: 0 14px 36px rgba(0, 0, 0, 0.16);
+  --backdrop: rgba(15, 20, 15, 0.45);
   --accent: var(--user-accent, #343a36);
-  --accent-contrast: #fff;
+  --accent-contrast: #ffffff;
+  --abnt-ok: #15803d;
+  --abnt-ok-soft: rgba(21, 128, 61, 0.13);
+  --danger: #dc2626;
 }
 
-html,
-body,
-#root {
+:root.theme-dark,
+.app.theme-dark {
+  color-scheme: dark;
+
+  --bg: #141614;
+  --workspace-bg: #101210;
+  --surface: #1b1e1b;
+  --surface-elevated: #222622;
+  --paper: #1e211e;
+  --paper-overlay: 30, 33, 30;
+  --paper-border: #3d433d;
+  --paper-shadow: 0 4px 20px rgba(0, 0, 0, 0.45);
+  --editor-auto-text: #f1f1ed;
+  --text: #e8eae6;
+  --muted: #9ea49d;
+  --line: #333833;
+  --soft: #282d28;
+  --control-bg: #252a25;
+  --control-hover: #303630;
+  --popover-shadow: 0 16px 40px rgba(0, 0, 0, 0.6);
+  --backdrop: rgba(0, 0, 0, 0.65);
+  --accent-contrast: #ffffff;
+  --abnt-ok: #4ade80;
+  --abnt-ok-soft: rgba(74, 222, 128, 0.16);
+  --danger: #f87171;
+}
+
+html {
   margin: 0;
-  min-width: 320px;
-  min-height: 100%;
+  padding: 0;
+  height: 100%;
   width: 100%;
+  background-color: var(--bg);
+  color: var(--text);
+  overflow: hidden;
+  overscroll-behavior: none;
 }
 
 body {
-  min-height: 100vh;
+  margin: 0;
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
+    env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+  height: 100dvh;
+  width: 100%;
+  min-width: 320px;
+  background-color: var(--bg);
+  color: var(--text);
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+#root {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  width: 100%;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: none;
+  background-color: var(--bg);
 }
 
 button,
-input {
+input,
+select,
+textarea {
   font: inherit;
 }
 
@@ -51,45 +118,68 @@ button {
 }
 
 button:focus-visible,
-input:focus-visible {
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
   outline: 2px solid var(--accent);
-  outline-offset: 3px;
+  outline-offset: 2px;
 }
 
-/* =========================================
-   APLICAÃ‡ÃƒO E TEMAS
-   ========================================= */
+/* =========================================================
+   APLICAÇÃO E PAPEL DE PAREDE
+   ========================================================= */
 
 .app {
-  min-height: 100vh;
-  background: var(--bg);
+  min-height: 100%;
+  height: auto;
+  display: flex;
+  flex-direction: column;
+  background-color: var(--bg);
+  background-image:
+    linear-gradient(
+      rgba(var(--paper-overlay), var(--wallpaper-wash, 1)),
+      rgba(var(--paper-overlay), var(--wallpaper-wash, 1))
+    ),
+    var(--wallpaper-image, none);
+  background-size: cover;
+  background-position: center;
+  background-attachment: fixed;
   color: var(--text);
-  transition: background .18s, color .18s;
+  transition: background-color 0.18s ease, color 0.18s ease;
+}
+
+.app.is-editor {
+  height: 100%;
+  overflow: hidden;
+}
+
+.app.theme-light {
+  background-image:
+    linear-gradient(
+      rgba(244, 245, 242, var(--wallpaper-wash, 1)),
+      rgba(244, 245, 242, var(--wallpaper-wash, 1))
+    ),
+    var(--wallpaper-image, none);
 }
 
 .app.theme-dark {
-  color-scheme: dark;
-
-  --bg: #171917;
-  --surface: #1e211e;
-  --paper: #171917;
-  --editor-auto-text: #f1f1ed;
-  --text: #e8eae6;
-  --muted: #a0a59e;
-  --line: #383d37;
-  --soft: #292e29;
-  --accent-contrast: #fff;
+  background-image:
+    linear-gradient(
+      rgba(20, 22, 20, var(--wallpaper-wash, 1)),
+      rgba(20, 22, 20, var(--wallpaper-wash, 1))
+    ),
+    var(--wallpaper-image, none);
 }
 
-/* =========================================
-   TELA INICIAL
-   ========================================= */
+/* =========================================================
+   TELA INICIAL (HOME)
+   ========================================================= */
 
 .home {
   width: min(100% - 48px, 1060px);
   margin: 0 auto;
-  padding: 34px 0 22px;
-  min-height: 100vh;
+  padding: 28px 0 22px;
+  min-height: 100%;
   display: flex;
   flex-direction: column;
 }
@@ -100,7 +190,7 @@ input:focus-visible {
   align-items: center;
   justify-content: space-between;
   border-bottom: 1px solid var(--line);
-  padding-bottom: 17px;
+  padding-bottom: 16px;
 }
 
 .brand-lockup {
@@ -110,21 +200,21 @@ input:focus-visible {
   min-width: 0;
 }
 
-.brand-mark {
-  width: 25px;
-  height: 25px;
-  display: grid;
-  place-items: center;
-  border: 1px solid var(--text);
-  font-family: Georgia, serif;
-  font-size: 17px;
-  line-height: 1;
-  font-weight: 600;
+.brand-logo {
+  width: 30px;
+  height: 30px;
+  object-fit: contain;
+  border-radius: 7px;
+  background: #ffffff;
+  padding: 2px;
+  border: 1px solid var(--line);
+  flex-shrink: 0;
+  display: block;
 }
 
 .brand-name {
   font-size: 14px;
-  letter-spacing: -.035em;
+  letter-spacing: -0.035em;
   font-weight: 650;
 }
 
@@ -138,7 +228,7 @@ input:focus-visible {
 .eyebrow,
 .section-kicker {
   font-size: 9px;
-  letter-spacing: .16em;
+  letter-spacing: 0.16em;
   font-weight: 650;
   color: var(--muted);
 }
@@ -151,7 +241,8 @@ input:focus-visible {
   color: var(--text);
   display: grid;
   place-items: center;
-  border-radius: 0;
+  border-radius: 8px;
+  flex-shrink: 0;
 }
 
 .plain-icon:hover,
@@ -164,7 +255,7 @@ input:focus-visible {
   align-items: flex-end;
   justify-content: space-between;
   gap: 24px;
-  padding: 62px 0 35px;
+  padding: 52px 0 32px;
 }
 
 .section-kicker {
@@ -173,7 +264,7 @@ input:focus-visible {
 
 .home-intro h1 {
   font-size: clamp(30px, 5vw, 43px);
-  letter-spacing: -.055em;
+  letter-spacing: -0.055em;
   line-height: 1.05;
   font-weight: 570;
   margin: 0;
@@ -188,7 +279,7 @@ input:focus-visible {
 
 .create-button {
   height: 42px;
-  padding: 0 15px;
+  padding: 0 16px;
   border: 1px solid var(--accent);
   background: var(--accent);
   color: var(--accent-contrast);
@@ -199,12 +290,12 @@ input:focus-visible {
   font-size: 12px;
   font-weight: 600;
   white-space: nowrap;
-  border-radius: 0;
+  border-radius: 8px;
 }
 
 .create-button:hover,
 .settings-done:hover {
-  filter: brightness(1.12);
+  filter: brightness(1.1);
 }
 
 .document-tools {
@@ -222,6 +313,7 @@ input:focus-visible {
   align-items: center;
   gap: 10px;
   min-width: 0;
+  flex: 1;
   max-width: 360px;
   color: var(--muted);
 }
@@ -234,7 +326,7 @@ input:focus-visible {
   outline: 0;
   background: transparent;
   color: var(--text);
-  font-size: 12px;
+  font-size: 13px;
 }
 
 .search-field input::placeholder {
@@ -251,7 +343,7 @@ input:focus-visible {
 }
 
 .document-count {
-  font-size: 10px;
+  font-size: 11px;
   color: var(--muted);
   white-space: nowrap;
 }
@@ -260,24 +352,30 @@ input:focus-visible {
   width: 100%;
 }
 
-.list-heading,
+.document-list-head,
 .document-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 160px 34px;
+  grid-template-columns: minmax(0, 1fr) 150px 36px;
   align-items: center;
   gap: 12px;
+  width: 100%;
 }
 
-.list-heading {
+.document-list-head {
   height: 38px;
   color: var(--muted);
-  font-size: 9px;
-  letter-spacing: .12em;
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  font-weight: 600;
   border-bottom: 1px solid var(--line);
 }
 
+.document-list-head span:nth-child(2) {
+  text-align: right;
+}
+
 .document-row {
-  min-height: 59px;
+  min-height: 58px;
   border-bottom: 1px solid var(--line);
 }
 
@@ -299,37 +397,38 @@ input:focus-visible {
 }
 
 .document-open strong {
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 550;
   overflow-wrap: anywhere;
 }
 
 .document-row time {
-  font-size: 10px;
+  font-size: 11px;
   color: var(--muted);
+  text-align: right;
 }
 
 .row-action {
-  width: 32px;
-  height: 32px;
+  width: 34px;
+  height: 34px;
   border: 0;
   background: transparent;
   color: var(--muted);
   display: grid;
   place-items: center;
-  border-radius: 0;
+  border-radius: 8px;
 }
 
 .empty-state {
   flex: 1;
-  min-height: 300px;
+  min-height: 280px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   text-align: center;
   color: var(--muted);
-  padding: 50px 18px;
+  padding: 46px 18px;
 }
 
 .empty-state > svg {
@@ -340,7 +439,7 @@ input:focus-visible {
 .empty-state h2 {
   font-size: 17px;
   font-weight: 550;
-  letter-spacing: -.025em;
+  letter-spacing: -0.025em;
   color: var(--text);
   margin: 0 0 8px;
 }
@@ -389,31 +488,36 @@ input:focus-visible {
   width: 6px;
   height: 6px;
   display: inline-block;
-  background: #668b69;
+  background: #5a9461;
   border-radius: 50%;
 }
 
-/* =========================================
-   CABEÃ‡ALHO E ÃREA DO EDITOR
-   ========================================= */
+/* =========================================================
+   WORKSPACE E CABEÇALHO DO EDITOR
+   ========================================================= */
 
 .workspace {
-  min-height: 100vh;
+  height: 100%;
+  min-height: 0;
+  width: 100%;
   display: flex;
   flex-direction: column;
+  overflow: hidden;
 }
 
 .editor-header {
-  height: 58px;
+  height: var(--header-h);
+  min-height: var(--header-h);
+  flex-shrink: 0;
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: max(8px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 16px)) 8px max(16px, env(safe-area-inset-left, 16px));
+  gap: 10px;
+  padding: 0 12px;
   border-bottom: 1px solid var(--line);
   background: var(--surface);
-  position: sticky;
-  top: 0;
-  z-index: 5;
+  color: var(--text);
+  position: relative;
+  z-index: 220;
 }
 
 .editor-heading {
@@ -421,567 +525,72 @@ input:focus-visible {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 2px;
 }
 
 .document-title {
-  font-weight: 570;
+  font-weight: 600;
   color: var(--text);
   background: transparent;
   border: 0;
   outline: 0;
   min-width: 0;
   width: 100%;
-  font-size: 13px;
+  font-size: 14px;
   padding: 0;
 }
 
 .save-state {
-  font-size: 9px;
+  font-size: 10px;
   color: var(--muted);
   display: flex;
   align-items: center;
   gap: 6px;
 }
 
-.editor-shell {
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-  min-height: 0;
-}
-
-/* =========================================
-   BARRA DE FERRAMENTAS
-   ========================================= */
-
-.toolbar {
-  position: sticky;
-  top: 58px;
-  z-index: 4;
-  display: flex;
-  gap: 2px;
-  align-items: center;
-  flex-wrap: nowrap;
-  overflow-x: auto;
-  padding: 7px max(16px, calc((100% - 1040px) / 2));
-  background: var(--surface);
-  border-bottom: 1px solid var(--line);
-  scrollbar-width: none;
-}
-
-.toolbar::-webkit-scrollbar {
-  display: none;
-}
-
-.tool-button {
-  flex: 0 0 35px;
-  width: 35px;
-  height: 35px;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  color: var(--text);
-  display: grid;
-  place-items: center;
-}
-
-.tool-button:hover,
-.tool-button.active {
-  background: var(--soft);
-  color: var(--accent);
-}
-
-.tool-button:disabled {
-  opacity: .3;
-  cursor: default;
-}
-
-/* =========================================
-   DOCUMENTO â€” FOLHA A4
-   ========================================= */
-
-/*
-  A folha mantÃ©m dimensÃµes A4 reais.
-  As margens laterais sÃ£o definidas pelo padding.
-  O conteÃºdo pode crescer verticalmente com a paginaÃ§Ã£o.
-*/
-
-.page-viewport {
-  flex: 1;
-  overflow: auto;
-  padding: 34px 18px 70px;
-  background: var(--bg);
-}
-
-.paper {
-  box-sizing: border-box;
-  width: 210mm;
-  min-height: 297mm;
-  margin: 0 auto;
-
-  background-color: var(--paper);
-
-  background-image:
-    linear-gradient(
-      rgba(
-        var(--paper-overlay, 255, 255, 255),
-        var(--wallpaper-wash, 1)
-      ),
-      rgba(
-        var(--paper-overlay, 255, 255, 255),
-        var(--wallpaper-wash, 1)
-      )
-    ),
-    var(--wallpaper-image, none);
-
-  background-size: cover, cover; background-attachment: scroll, fixed;
-  background-position: center, center;
-  background-repeat: no-repeat, no-repeat;
-
-  color: var(--document-text-color, var(--editor-auto-text));
-
-  border: 1px solid var(--line);
-  box-shadow: 0 1px 3px #00000008;
-
-  padding: 30mm 20mm 20mm 30mm;
-}
-
-.paper .ProseMirror {
-  min-height: 0;
-}
-
-.document-content {
-  font-family: var(--document-font, Georgia), serif;
-  font-size: 16px;
-  line-height: 1.75;
-  outline: 0;
-  min-height: 0;
-  color: inherit;
-}
-
-.document-content p {
-  margin: 0 0 1em;
-  text-align: inherit;
-}
-
-.document-content h1,
-.document-content h2,
-.document-content h3 {
-  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
-  line-height: 1.3;
-  color: inherit;
-}
-
-.document-content h1 {
-  font-size: 27px;
-}
-
-.document-content h2 {
-  font-size: 21px;
-}
-
-.document-content img {
-  max-width: 100%;
-  height: auto;
-  border-radius: 0;
-}
-
-.document-content blockquote {
-  border-left: 2px solid var(--muted);
-  margin: 18px 0;
-  padding: 5px 0 5px 18px;
-  color: inherit;
-  opacity: .88;
-}
-
-.document-content ul,
-.document-content ol {
-  padding-left: 28px;
-}
-
-.document-content p.is-editor-empty:first-child:before {
-  color: #a4a49c;
-  content: attr(data-placeholder);
-  float: left;
-  height: 0;
-  pointer-events: none;
-}
-
-/* Alinhamentos do texto */
-
-.document-content [style*="text-align"] {
-  text-align: inherit;
-}
-
-.document-content p[style*="justify"],
-.document-content h1[style*="justify"],
-.document-content h2[style*="justify"],
-.document-content h3[style*="justify"] {
-  text-align: justify;
-}
-
-/* =========================================
-   CONFIGURAÃ‡Ã•ES
-   ========================================= */
-
-.settings-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 20;
-  background: #0006;
-  display: flex;
-  justify-content: flex-end;
-}
-
-.settings-panel {
-  width: min(100%, 390px);
-  height: 100%;
-  background: var(--surface);
-  color: var(--text);
-  padding: 25px 24px;
-  display: flex;
-  flex-direction: column;
-  box-shadow: -12px 0 35px #0002;
-}
-
-.settings-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  padding-bottom: 24px;
-  border-bottom: 1px solid var(--line);
-}
-
-.settings-header h2 {
-  font-size: 23px;
-  letter-spacing: -.04em;
-  font-weight: 560;
-  margin: 0;
-}
-
-.setting-group {
-  padding: 22px 0;
-  border-bottom: 1px solid var(--line);
-}
-
-.setting-label {
-  display: block;
-  font-size: 11px;
-  font-weight: 650;
-  margin-bottom: 13px;
-}
-
-.theme-options {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  border: 1px solid var(--line);
-}
-
-.theme-option {
-  height: 43px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  border: 0;
-  background: transparent;
-  color: var(--muted);
-  font-size: 11px;
-}
-
-.theme-option + .theme-option {
-  border-left: 1px solid var(--line);
-}
-
-.theme-option.selected {
-  background: var(--soft);
-  color: var(--text);
-  font-weight: 600;
-}
-
-.color-setting {
-  height: 42px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  font-size: 11px;
-  color: var(--text);
-}
-
-.color-setting span {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-}
-
-.color-setting input {
-  width: 34px;
-  height: 28px;
-  padding: 0;
-  border: 1px solid var(--line);
-  background: transparent;
-  border-radius: 0;
-}
-
-.swatches {
-  display: flex;
-  gap: 10px;
-  margin-top: 12px;
-}
-
-.swatch {
-  width: 24px;
-  height: 24px;
-  border: 2px solid var(--surface);
-  outline: 1px solid transparent;
-  border-radius: 0;
-}
-
-.swatch.active {
-  outline-color: var(--text);
-}
-
-.settings-note {
-  font-size: 11px;
-  line-height: 1.65;
-  color: var(--muted);
-  margin: 20px 0;
-}
-
-.settings-done {
-  margin-top: auto;
-  height: 42px;
-  border: 1px solid var(--accent);
-  background: var(--accent);
-  color: var(--accent-contrast);
-  font-size: 12px;
-  font-weight: 600;
-  border-radius: 0;
-}
-
-/* =========================================
-   PERSONALIZAÃ‡ÃƒO DO PAPEL DE PAREDE
-   ========================================= */
-
-.app {
-  --paper-overlay: 255, 255, 255;
-
-  background-color: var(--bg);
-
-  background-image:
-    linear-gradient(
-      rgba(247, 247, 245, var(--wallpaper-wash, 1)),
-      rgba(247, 247, 245, var(--wallpaper-wash, 1))
-    ),
-    var(--wallpaper-image, none);
-
-  background-size: cover;
-  background-position: center;
-  background-attachment: fixed;
-}
-
-.app.theme-dark {
-  background-image:
-    linear-gradient(
-      rgba(23, 25, 23, var(--wallpaper-wash, 1)),
-      rgba(23, 25, 23, var(--wallpaper-wash, 1))
-    ),
-    var(--wallpaper-image, none);
-
-  --paper-overlay: 23, 25, 23;
-}
-
-.wallpaper-upload {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: 40px;
-  border: 1px solid var(--line);
-  font-size: 11px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.wallpaper-upload:hover {
-  background: var(--soft);
-}
-
-.wallpaper-upload input {
-  display: none;
-}
-
-.range-setting {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  justify-content: space-between;
-  margin-top: 14px;
-  font-size: 10px;
-  color: var(--muted);
-}
-
-.range-setting input {
-  width: 48%;
-  accent-color: var(--accent);
-}
-
-.remove-wallpaper {
-  margin-top: 12px;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--muted);
-  font-size: 10px;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
-.setting-help {
-  font-size: 10px;
-  line-height: 1.55;
-  color: var(--muted);
-  margin: 12px 0 0;
-}
-
-.setting-select {
-  width: 100%;
-  height: 40px;
-  padding: 0 10px;
-  border: 1px solid var(--line);
-  border-radius: 0;
-  background: var(--surface);
-  color: var(--text);
-  font-size: 11px;
-}
-
-/* =========================================
-   PERSONALIZAÃ‡ÃƒO DA BARRA
-   ========================================= */
-
-.toolbar-options {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  border: 1px solid var(--line);
-}
-
-.toolbar-option {
-  height: 37px;
-  border: 0;
-  background: transparent;
-  color: var(--muted);
-  font-size: 10px;
-}
-
-.toolbar-option:nth-child(2n) {
-  border-left: 1px solid var(--line);
-}
-
-.toolbar-option:nth-child(n+3) {
-  border-top: 1px solid var(--line);
-}
-
-.toolbar-option.selected {
-  background: var(--soft);
-  color: var(--text);
-  font-weight: 650;
-}
-
-.editor-shell.toolbar-bottom {
-  display: flex;
-  flex-direction: column;
-}
-
-.toolbar-bottom .toolbar {
-  order: 2;
-  top: auto;
-  bottom: 0;
-  border-top: 1px solid var(--line);
-  border-bottom: 0;
-}
-
-.toolbar-bottom .page-viewport {
-  order: 1;
-}
-
-.editor-shell.toolbar-left,
-.editor-shell.toolbar-right {
-  flex-direction: row;
-}
-
-.toolbar-left .toolbar,
-.toolbar-right .toolbar {
-  position: sticky;
-  top: 58px;
-  align-self: flex-start;
-  width: 49px;
-  min-width: 49px;
-  height: calc(100vh - 58px);
-  overflow-x: hidden;
-  overflow-y: auto;
-  flex-direction: column;
-  justify-content: flex-start;
-  padding: 9px 7px;
-  border-bottom: 0;
-  border-right: 1px solid var(--line);
-}
-
-.toolbar-right .toolbar {
-  order: 2;
-  border-right: 0;
-  border-left: 1px solid var(--line);
-}
-
-.toolbar-left .page-viewport,
-.toolbar-right .page-viewport {
-  min-width: 0;
-}
-
-.toolbar-left .tool-button,
-.toolbar-right .tool-button {
-  flex-basis: 35px;
-}
-
-/* =========================================
-   EXPORTAÃ‡ÃƒO
-   ========================================= */
-
+/* Exportar */
 .export-control {
   position: relative;
+  z-index: 240;
 }
 
 .export-trigger {
   height: 34px;
-  padding: 0 10px;
-  display: flex;
+  padding: 0 11px;
+  display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: 6px;
   border: 1px solid var(--line);
-  background: var(--surface);
+  border-radius: 8px;
+  background: var(--control-bg);
   color: var(--text);
-  font-size: 11px;
+  font-size: 12px;
+  font-weight: 500;
 }
 
 .export-trigger:hover {
-  background: var(--soft);
+  background: var(--control-hover);
 }
 
 .export-menu {
   position: absolute;
   right: 0;
-  top: calc(100% + 7px);
-  z-index: 15;
+  top: calc(100% + 6px);
+  z-index: 260;
   width: min(290px, calc(100vw - 24px));
-  background: var(--surface);
+  background: var(--surface-elevated);
+  color: var(--text);
   border: 1px solid var(--line);
-  box-shadow: 0 8px 28px #0002;
+  border-radius: 12px;
+  box-shadow: var(--popover-shadow);
+  overflow: hidden;
 }
 
 .export-menu button {
   display: flex;
   width: 100%;
   flex-direction: column;
-  gap: 5px;
+  gap: 4px;
   padding: 13px 14px;
   text-align: left;
   border: 0;
@@ -998,261 +607,333 @@ input:focus-visible {
 }
 
 .export-menu strong {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 650;
 }
 
 .export-menu small {
-  font-size: 10px;
-  line-height: 1.45;
+  font-size: 11px;
+  line-height: 1.4;
   color: var(--muted);
 }
 
-/* =========================================
-   RESPONSIVIDADE â€” CELULARES
-   ========================================= */
+/* =========================================================
+   SHELL DO EDITOR E BARRA DE FERRAMENTAS
+   ========================================================= */
 
-@media (max-width: 650px) {
-  .home {
-    width: calc(100% - 36px);
-    padding-top: 22px;
-  }
-
-  .home-intro {
-    padding: 43px 0 27px;
-    align-items: flex-start;
-    flex-direction: column;
-    gap: 20px;
-  }
-
-  .create-button {
-    width: 100%;
-  }
-
-  .list-heading,
-  .document-row {
-    grid-template-columns: minmax(0, 1fr) 90px 30px;
-    gap: 6px;
-  }
-
-  .list-heading {
-    font-size: 8px;
-  }
-
-  .document-row time {
-    font-size: 9px;
-  }
-
-  .document-open {
-    gap: 8px;
-  }
-
-  .document-open strong {
-    font-size: 11px;
-  }
-
-  .home-footer {
-    font-size: 9px;
-    flex-direction: column;
-  }
-
-  .editor-header {
-    padding: max(8px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 16px)) 8px max(16px, env(safe-area-inset-left, 16px));
-    gap: 7px;
-  }
-
-  .toolbar {
-    padding: 7px 9px;
-  }
-
-  .page-viewport {
-    padding: 14px 0 40px;
-  }
-
-  /*
-    A folha continua A4 no celular.
-    O usuÃ¡rio pode deslizar horizontalmente
-    para visualizar toda a largura da pÃ¡gina.
-  */
-
-  .paper {
-    width: 210mm;
-    min-height: 297mm;
-    padding: 30mm 20mm 20mm 30mm;
-    border-left: 1px solid var(--line);
-    border-right: 1px solid var(--line);
-    box-shadow: 0 1px 3px #00000008;
-  }
-
-  .document-content {
-    font-size: 15px;
-  }
-
-  .settings-panel {
-    width: 100%;
-    padding: 22px 20px;
-  }
-
-  .toolbar-left .toolbar,
-  .toolbar-right .toolbar {
-    position: sticky;
-    top: 58px;
-    bottom: auto;
-    width: auto;
-    min-width: 0;
-    height: auto;
-    overflow-x: auto;
-    overflow-y: hidden;
-    flex-direction: row;
-    align-self: auto;
-    padding: 7px 9px;
-    border: 0;
-    border-bottom: 1px solid var(--line);
-  }
-
-  .editor-shell.toolbar-left,
-  .editor-shell.toolbar-right {
-    flex-direction: column;
-  }
-
-  .toolbar-right .toolbar {
-    order: 0;
-    border-bottom: 1px solid var(--line);
-  }
-
-  .toolbar-bottom .toolbar {
-    position: sticky;
-    bottom: 0;
-  }
-
-  .settings-panel {
-    overflow-y: auto;
-  }
+.editor-shell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  overflow: hidden;
 }
 
-/* =========================================
-   RESPONSIVIDADE â€” TELAS GRANDES
-   ========================================= */
-
-@media (min-width: 900px) {
-  .workspace {
-    max-width: none; width: 100%; margin: 0;
-  }
-
-  .page-viewport {
-    padding-top: 38px;
-  }
-
-  /*
-    NÃ£o sobrescrever o padding da folha A4.
-    As margens sÃ£o sempre 25.4mm e 20mm.
-  */
+.toolbar-bar {
+  position: relative;
+  flex-shrink: 0;
+  z-index: 190;
+  background: var(--surface);
 }
 
-/* =========================================
-   IMPRESSÃƒO E EXPORTAÃ‡ÃƒO
-   ========================================= */
-
-
-/* =========================================
-   IMPRESSÃO / EXPORTAR PDF — ÚNICO E LIMPO
-   ========================================= */
-@media print {
-  @page {
-    size: A4;
-    margin: 3cm 2cm 2cm 3cm !important;
-  }
-
-  html,
-  body,
-  #root,
-  .app,
-  .workspace,
-  .editor-shell,
-  .page-viewport {
-    width: 100% !important;
-    min-width: 0 !important;
-    height: auto !important;
-    min-height: 0 !important;
-    margin: 0 !important;
-    padding: 0 !important;
-    background: #ffffff !important;
-    background-image: none !important;
-    overflow: visible !important;
-    display: block !important;
-  }
-
-  .editor-header,
-  .toolbar,
-  .settings-backdrop,
-  .export-control,
-  .plain-icon,
-  .abnt-bubble-menu,
-  .rm-pagination-gap,
-  .rm-page-break-gap,
-  .rm-page-header,
-  .rm-page-footer,
-  .page-break-gap,
-  .page-break-spacer {
-    display: none !important;
-  }
-
-  .paper {
-    width: 100% !important;
-    max-width: none !important;
-    min-height: 0 !important;
-    height: auto !important;
-    margin: 0 !important;
-    padding: 0 !important;
-    border: 0 !important;
-    box-shadow: none !important;
-    background: #ffffff !important;
-    background-image: none !important;
-    color: #000000 !important;
-  }
-
-  .document-content,
-  .document-content * {
-    color: #000000 !important;
-    background: transparent !important;
-    box-shadow: none !important;
-  }
-
-  .abnt-biodata-footer {
-    position: static !important;
-    transform: none !important;
-    margin-top: 1.5cm !important;
-    padding-top: 6px !important;
-    max-width: 100% !important;
-    border-top: 1px solid #000000 !important;
-    color: #000000 !important;
-    background: #ffffff !important;
-    page-break-inside: avoid !important;
-  }
+.editor-shell.toolbar-bottom .toolbar-bar {
+  order: 2;
 }
 
-/* =========================================
-   CORREÇÃO BARRA LATERAL (BOTÃO Aa) + BORDAS
-   ========================================= */
-.toolbar-left .abnt-font-controls,
-.toolbar-right .abnt-font-controls {
-  display: none !important;
+.editor-shell.toolbar-right .toolbar-bar {
+  order: 2;
 }
 
+.editor-shell.toolbar-left .toolbar-bar,
+.editor-shell.toolbar-right .toolbar-bar {
+  height: 100%;
+  display: flex;
+}
+
+.toolbar {
+  position: relative;
+  z-index: 150;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  min-height: var(--toolbar-h);
+  padding: 6px 12px;
+  background: var(--surface);
+  color: var(--text);
+  border-bottom: 1px solid var(--line);
+  scrollbar-width: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.toolbar::-webkit-scrollbar {
+  display: none;
+}
+
+.toolbar > * {
+  flex-shrink: 0;
+}
+
+.tool-button {
+  flex: 0 0 34px;
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+  display: grid;
+  place-items: center;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.tool-button:hover {
+  background: var(--soft);
+}
+
+.tool-button.active {
+  background: var(--soft);
+  color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.tool-button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.toolbar-expand-btn {
+  display: none;
+}
+
+/* Seletor de Estilos (Normal / Títulos) */
+.heading-dropdown {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.heading-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-width: 92px;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 8px;
+  background: var(--control-bg);
+  color: var(--text);
+  border: 1px solid var(--line);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.heading-trigger:hover {
+  background: var(--control-hover);
+}
+
+.heading-caret {
+  font-size: 10px;
+  opacity: 0.7;
+}
+
+.heading-menu {
+  position: fixed;
+  top: calc(env(safe-area-inset-top, 0px) + var(--header-h) + var(--toolbar-h) + 6px);
+  left: 10px;
+  min-width: 260px;
+  padding: 6px;
+  border-radius: 12px;
+  background: var(--surface-elevated);
+  color: var(--text);
+  border: 1px solid var(--line);
+  box-shadow: var(--popover-shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  z-index: 300;
+}
+
+.toolbar-bottom .heading-menu {
+  top: auto;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + var(--toolbar-h) + 18px);
+}
+
+.toolbar-left .heading-menu {
+  top: calc(env(safe-area-inset-top, 0px) + var(--header-h) + 10px);
+  left: calc(var(--side-toolbar-w) + 10px);
+}
+
+.toolbar-right .heading-menu {
+  top: calc(env(safe-area-inset-top, 0px) + var(--header-h) + 10px);
+  left: auto;
+  right: calc(var(--side-toolbar-w) + 10px);
+}
+
+.heading-menu button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 9px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+}
+
+.heading-menu button:hover,
+.heading-menu button.active {
+  background: var(--soft);
+  color: var(--accent);
+}
+
+.hm-normal {
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.hm-h1 {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.hm-h2 {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.hm-h3 {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.hm-size {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+/* Controles de Fonte e Tamanho */
+.abnt-font-controls {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 6px;
+  padding: 0 2px;
+  flex-shrink: 0;
+}
+
+.abnt-font-select {
+  height: 32px;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--control-bg);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 500;
+  max-width: 142px;
+  outline: none;
+  cursor: pointer;
+}
+
+.abnt-font-select option {
+  background: var(--surface);
+  color: var(--text);
+}
+
+.abnt-size-box {
+  display: inline-flex;
+  align-items: center;
+  height: 32px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--control-bg);
+  color: var(--text);
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.abnt-size-box button {
+  width: 28px;
+  height: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font-weight: 700;
+  font-size: 14px;
+  display: grid;
+  place-items: center;
+}
+
+.abnt-size-box button:hover {
+  background: var(--control-hover);
+}
+
+.abnt-size-box input {
+  width: 36px;
+  height: 100%;
+  border: 0;
+  border-left: 1px solid var(--line);
+  border-right: 1px solid var(--line);
+  background: transparent;
+  color: var(--text);
+  text-align: center;
+  font-size: 12px;
+  font-weight: 600;
+  outline: none;
+  -moz-appearance: textfield;
+}
+
+.abnt-size-box input::-webkit-outer-spin-button,
+.abnt-size-box input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+/* Popover de Fonte (Aa) */
 .abnt-font-popover {
   position: fixed;
-  z-index: 65;
-  top: 72px;
-  left: 64px;
+  z-index: 300;
+  top: calc(env(safe-area-inset-top, 0px) + var(--header-h) + var(--toolbar-h) + 8px);
+  right: 12px;
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 10px;
-  border-radius: 10px;
-  background: var(--surface);
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--surface-elevated);
+  color: var(--text);
   border: 1px solid var(--line);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
-  min-width: 190px;
+  box-shadow: var(--popover-shadow);
+  min-width: 205px;
+}
+
+.toolbar-bottom .abnt-font-popover {
+  top: auto;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + var(--toolbar-h) + 18px);
+}
+
+.toolbar-left .abnt-font-popover {
+  top: calc(env(safe-area-inset-top, 0px) + var(--header-h) + 12px);
+  left: calc(var(--side-toolbar-w) + 10px);
+  right: auto;
+}
+
+.toolbar-right .abnt-font-popover {
+  top: calc(env(safe-area-inset-top, 0px) + var(--header-h) + 12px);
+  right: calc(var(--side-toolbar-w) + 10px);
+  left: auto;
 }
 
 .abnt-font-popover .abnt-font-select,
@@ -1265,172 +946,192 @@ input:focus-visible {
   flex: 1;
 }
 
+/* Menu Flutuante de Seleção (desktop) */
 .abnt-bubble-menu {
+  position: fixed;
+  z-index: 290;
+  transform: translate(-50%, -100%);
+  display: flex;
+  align-items: center;
   flex-wrap: nowrap;
+  gap: 6px;
+  padding: 6px 8px;
   max-width: 92vw;
+  border-radius: 10px;
+  background: var(--surface-elevated);
+  color: var(--text);
+  border: 1px solid var(--line);
+  box-shadow: var(--popover-shadow);
 }
 
-.paper .rm-page-header,
-.paper .rm-page-footer {
-  border: 0 !important;
-}
-
-@media print {
-  .paper,
-  .paper > div,
-  .rm-with-pagination,
-  .ProseMirror {
-    border: 0 !important;
-    outline: 0 !important;
-    box-shadow: none !important;
+@media (max-width: 820px), (pointer: coarse) {
+  .abnt-bubble-menu {
+    display: none;
   }
 }
 
-/* =========================================
-   MODAIS ABNT (+), MENU FLUTUANTE E FOLHA LIMPA
-   ========================================= */
-.abnt-modal-backdrop {
-  position: fixed !important;
-  inset: 0 !important;
-  z-index: 9999 !important;
-  background: rgba(0, 0, 0, 0.65) !important;
-  backdrop-filter: blur(4px);
-  display: flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  padding: 16px !important;
+/* Posições da Barra de Ferramentas (Desktop e Geral) */
+.editor-shell.toolbar-bottom .toolbar {
+  order: 2;
+  border-bottom: 0;
+  border-top: 1px solid var(--line);
 }
 
-.abnt-modal {
-  width: 100% !important;
-  max-width: 420px !important;
-  background: var(--surface, #14171d) !important;
-  color: var(--text, #f1f5f9) !important;
-  border: 1px solid var(--line, #2a303c) !important;
-  border-radius: 16px !important;
-  padding: 16px !important;
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5) !important;
-  display: flex !important;
-  flex-direction: column !important;
-  gap: 12px !important;
+.editor-shell.toolbar-bottom .editor-canvas-col {
+  order: 1;
 }
 
-.abnt-modal-header {
-  display: flex !important;
-  align-items: center !important;
-  justify-content: space-between !important;
-  gap: 8px !important;
+.editor-canvas-col {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  overflow: hidden;
 }
 
-.abnt-menu-grid {
-  display: grid !important;
-  grid-template-columns: 1fr 1fr !important;
-  gap: 8px !important;
+.editor-shell.toolbar-left,
+.editor-shell.toolbar-right {
+  flex-direction: row;
 }
 
-.abnt-menu-grid button {
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  gap: 6px !important;
-  padding: 10px 8px !important;
-  border-radius: 10px !important;
-  border: 1px solid var(--line, #2a303c) !important;
-  background: var(--soft, #1f242d) !important;
-  color: var(--text, #f1f5f9) !important;
-  font-size: 12px !important;
-  font-weight: 600 !important;
-  cursor: pointer !important;
+.editor-shell.toolbar-left .toolbar,
+.editor-shell.toolbar-right .toolbar {
+  width: var(--side-toolbar-w);
+  min-width: var(--side-toolbar-w);
+  max-width: var(--side-toolbar-w);
+  height: 100%;
+  flex-direction: column;
+  flex-wrap: nowrap;
+  justify-content: flex-start;
+  align-items: center;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 8px 4px 16px;
+  border-bottom: 0;
+  border-right: 1px solid var(--line);
 }
 
-.abnt-input {
-  width: 100% !important;
-  box-sizing: border-box !important;
-  border: 1px solid var(--line, #2a303c) !important;
-  border-radius: 10px !important;
-  padding: 10px !important;
-  background: var(--bg, #0d1015) !important;
-  color: var(--text, #f1f5f9) !important;
-  font-size: 13px !important;
+.editor-shell.toolbar-right .toolbar {
+  order: 2;
+  border-right: 0;
+  border-left: 1px solid var(--line);
 }
 
-.abnt-row {
-  display: grid !important;
-  grid-template-columns: 1fr 100px !important;
-  gap: 8px !important;
+.editor-shell.toolbar-left .abnt-font-controls,
+.editor-shell.toolbar-right .abnt-font-controls {
+  display: none;
 }
 
-.abnt-submit {
-  width: 100% !important;
-  padding: 10px !important;
-  border: 0 !important;
-  border-radius: 10px !important;
-  background: var(--accent, #6366f1) !important;
-  color: #ffffff !important;
-  font-weight: 700 !important;
-  font-size: 13px !important;
-  cursor: pointer !important;
+.editor-shell.toolbar-left .heading-trigger,
+.editor-shell.toolbar-right .heading-trigger {
+  min-width: 0;
+  width: 50px;
+  padding: 0 4px;
+  font-size: 10px;
+  gap: 2px;
 }
 
-.abnt-bubble-menu {
-  position: fixed !important;
-  z-index: 9998 !important;
-  transform: translate(-50%, -100%) !important;
-  display: flex !important;
-  align-items: center !important;
-  gap: 6px !important;
-  padding: 6px 8px !important;
-  border-radius: 10px !important;
-  background: var(--surface, #14171d) !important;
-  border: 1px solid var(--line, #2a303c) !important;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45) !important;
+/* =========================================================
+   ÁREA DA FOLHA A4, PAGINAÇÃO E ZOOM
+   ========================================================= */
+
+.page-viewport {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-x pan-y;
+  padding: 20px 12px 72px;
+  background-color: var(--workspace-bg);
 }
 
-.abnt-font-popover {
-  position: fixed !important;
-  z-index: 9998 !important;
-  top: 72px !important;
-  left: 64px !important;
-  display: flex !important;
-  flex-direction: column !important;
-  gap: 8px !important;
-  padding: 12px !important;
-  border-radius: 12px !important;
-  background: var(--surface, #14171d) !important;
-  border: 1px solid var(--line, #2a303c) !important;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45) !important;
-  min-width: 200px !important;
+/* Quando há papel de parede definido, permite leve transparência do fundo na área da mesa */
+.app.has-wallpaper .page-viewport {
+  background-color: transparent;
 }
 
+.paper-zoom-stage {
+  position: relative;
+  margin: 0 auto;
+  flex-shrink: 0;
+}
+
+.paper {
+  position: relative;
+  width: 794px;
+  min-width: 794px;
+  max-width: 794px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+  color: var(--document-text-color, var(--editor-auto-text));
+  transform-origin: top left;
+  will-change: transform;
+}
+
+/* Folha A4 real gerenciada pelo Tiptap + PaginationPlus */
+.paper .ProseMirror,
+.paper .rm-with-pagination {
+  box-sizing: border-box;
+  width: 794px;
+  min-height: 1123px;
+  margin: 0;
+  background-color: var(--paper);
+  background-image:
+    linear-gradient(
+      rgba(var(--paper-overlay), var(--wallpaper-wash, 1)),
+      rgba(var(--paper-overlay), var(--wallpaper-wash, 1))
+    ),
+    var(--wallpaper-image, none);
+  background-size: cover, cover;
+  background-position: center, center;
+  background-repeat: no-repeat, no-repeat;
+  border: 1px solid var(--paper-border) !important;
+  box-shadow: var(--paper-shadow);
+  caret-color: var(--document-text-color, var(--editor-auto-text));
+  outline: 0;
+}
+
+/* Cabeçalhos, rodapés e separação nítida entre páginas */
 .paper .rm-page-header,
 .paper .rm-page-footer {
   border: 0 !important;
   box-shadow: none !important;
+  color: var(--muted);
+  font-size: 10pt;
 }
 
-
-/* =========================================
-   RESET SEGURO — LARGURA A4 E CITAÇÃO ABNT
-   ========================================= */
-.paper {
-  width: 794px !important;
-  max-width: 794px !important;
-  margin: 0 auto !important;
-  padding: 0 !important;
-  border: 0 !important;
-  box-shadow: none !important;
-  background-color: transparent !important;
+.paper .rm-pagination-gap {
   position: relative !important;
+  left: -1px !important;
+  background-color: var(--workspace-bg) !important;
+  border-top: 1px solid var(--paper-border) !important;
+  border-bottom: 1px solid var(--paper-border) !important;
+  border-left: 0 !important;
+  border-right: 0 !important;
+  box-shadow:
+    -3px 0 0 0 var(--workspace-bg),
+    3px 0 0 0 var(--workspace-bg),
+    inset 0 4px 8px -5px rgba(0, 0, 0, 0.14),
+    inset 0 -4px 8px -5px rgba(0, 0, 0, 0.1) !important;
+  z-index: 6 !important;
 }
 
-.document-content blockquote {
-  border-left: 0 !important;
-  margin: 14px 0 14px 4cm !important;
-  padding: 0 !important;
-  font-size: 10pt !important;
-  line-height: 1.15 !important;
-  text-align: justify !important;
-  text-indent: 0 !important;
+/* Conteúdo do documento (ABNT) */
+.document-content {
+  font-family: var(--document-font, "Times New Roman"), Georgia, serif;
+  font-size: 12pt;
+  line-height: 1.5;
+  color: inherit;
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
 }
 
 .document-content p {
@@ -1440,1325 +1141,1798 @@ input:focus-visible {
   text-indent: 1.25cm;
   margin: 0 0 6pt;
   overflow-wrap: break-word;
-  word-break: break-word;
+  word-break: normal;
+}
+
+.document-content span {
+  display: inline;
+  white-space: inherit;
 }
 
 .document-content h1,
 .document-content h2,
-.document-content h3,
+.document-content h3 {
+  line-height: 1.3;
+  color: inherit;
+  text-indent: 0;
+  margin: 12pt 0 6pt;
+}
+
+.document-content h1 {
+  font-size: 14pt;
+  font-weight: 700;
+}
+
+.document-content h2 {
+  font-size: 13pt;
+  font-weight: 700;
+}
+
+.document-content h3 {
+  font-size: 12pt;
+  font-weight: 600;
+}
+
+.document-content blockquote {
+  border-left: 0;
+  margin: 14px 0 14px 4cm;
+  padding: 0;
+  font-size: 10pt;
+  line-height: 1.15;
+  text-align: justify;
+  text-indent: 0;
+  color: inherit;
+}
+
 .document-content blockquote p,
 .document-content ul p,
-.document-content ol p {
-  text-indent: 0 !important;
+.document-content ol p,
+.document-content td p,
+.document-content th p {
+  text-indent: 0;
 }
 
-/* =========================================
-   CORREÇÃO BIODATA NA PÁGINA 1 + FUNDO
-   ========================================= */
-.paper {
-  position: relative !important;
-  overflow: hidden !important;
+.document-content ul,
+.document-content ol {
+  padding-left: 28px;
+  margin: 0 0 8pt;
 }
 
-.abnt-biodata-footer {
-  position: absolute !important;
-  top: calc(1123px - 96px) !important;
-  left: 113px !important;
-  transform: translateY(-100%) !important;
-  max-width: 520px !important;
-  padding-top: 6px !important;
-  border-top: 1px solid currentColor !important;
-  font-size: 9pt !important;
-  line-height: 1.25 !important;
-  text-align: left !important;
-  z-index: 5 !important;
-  background: transparent !important;
+.document-content img {
+  max-width: 100%;
+  height: auto;
 }
 
-.abnt-biodata-footer p {
-  margin: 0 0 3px !important;
-  text-indent: 0 !important;
-  font-size: 9pt !important;
-  line-height: 1.25 !important;
+/* Placeholder alinhado exatamente no ponto inicial do cursor */
+.document-content p.is-editor-empty:first-of-type::before {
+  color: var(--muted);
+  opacity: 0.65;
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  pointer-events: none;
 }
 
-
-/* =========================================
-   POLIMENTO: MENU DE FONTE + QUEBRA DE PÁGINA LIMPA
-   ========================================= */
-.abnt-font-controls {
-  display: inline-flex !important;
-  flex-wrap: nowrap !important;
-  align-items: center !important;
-  gap: 6px !important;
-  padding: 0 4px !important;
-  flex-shrink: 0 !important;
+/* Alinhamentos explícitos */
+.document-content [style*="text-align: left"] {
+  text-align: left;
 }
-
-.abnt-font-select {
-  height: 30px !important;
-  padding: 0 8px !important;
-  border: 1px solid var(--line, #2a303c) !important;
-  border-radius: 8px !important;
-  background: var(--soft, #1f242d) !important;
-  color: var(--text, #f1f5f9) !important;
-  font-size: 12px !important;
-  font-weight: 500 !important;
-  max-width: 138px !important;
-  outline: none !important;
-  cursor: pointer !important;
+.document-content [style*="text-align: center"] {
+  text-align: center;
 }
-
-.abnt-size-box {
-  display: inline-flex !important;
-  align-items: center !important;
-  height: 30px !important;
-  border: 1px solid var(--line, #2a303c) !important;
-  border-radius: 8px !important;
-  background: var(--soft, #1f242d) !important;
-  overflow: hidden !important;
-  flex-shrink: 0 !important;
+.document-content [style*="text-align: right"] {
+  text-align: right;
 }
-
-.abnt-size-box button {
-  width: 28px !important;
-  height: 100% !important;
-  border: 0 !important;
-  background: transparent !important;
-  color: var(--text, #f1f5f9) !important;
-  font-weight: 700 !important;
-  font-size: 14px !important;
-  cursor: pointer !important;
-  display: grid !important;
-  place-items: center !important;
-}
-
-.abnt-size-box button:hover {
-  background: rgba(255, 255, 255, 0.08) !important;
-}
-
-.abnt-size-box input {
-  width: 36px !important;
-  height: 100% !important;
-  border: 0 !important;
-  border-left: 1px solid var(--line, #2a303c) !important;
-  border-right: 1px solid var(--line, #2a303c) !important;
-  background: transparent !important;
-  color: var(--text, #f1f5f9) !important;
-  text-align: center !important;
-  font-size: 12px !important;
-  font-weight: 600 !important;
-  outline: none !important;
-  -moz-appearance: textfield !important;
-}
-
-.abnt-size-box input::-webkit-outer-spin-button,
-.abnt-size-box input::-webkit-inner-spin-button {
-  -webkit-appearance: none !important;
-  margin: 0 !important;
-}
-
-/* Remove as duas linhas verticais que ligam uma página na outra */
-.rm-pagination-gap,
-.rm-page-break-gap,
-.page-break-gap {
-  border-left: 0 !important;
-  border-right: 0 !important;
-  box-shadow: none !important;
-  background-color: var(--bg, #0d1015) !important;
-}
-
-/* Corta as duas linhas verticais laterais no vão entre as páginas */
-.rm-pagination-gap,
-.rm-page-break-gap,
-.page-break-gap {
-  border-left: 0 !important;
-  border-right: 0 !important;
-  box-shadow: none !important;
-  background-color: var(--bg, #0d1015) !important;
-  position: relative !important;
-  z-index: 20 !important;
-  margin-left: -2px !important;
-  margin-right: -2px !important;
-  width: calc(100% + 4px) !important;
-}
-
-/* Remove a linha vertical direita contínua que atravessa a quebra de página */
-.paper,
-.paper > div,
-.rm-with-pagination,
-.ProseMirror {
-  border-right: 0 !important;
-  border-left: 0 !important;
-}
-
-/* Remove 100% das linhas brancas no vão entre as páginas */
-.rm-pagination-gap,
-.rm-pagination-gap::before,
-.rm-pagination-gap::after,
-.rm-page-break-gap,
-.rm-page-break-gap::before,
-.rm-page-break-gap::after,
-.page-break-gap {
-  border: 0 !important;
-  outline: 0 !important;
-  box-shadow: none !important;
-  background: var(--bg, #0d1015) !important;
-}
-
-/* Mata de vez o risco vertical direito no vão entre as páginas */
-.rm-pagination-gap,
-.rm-page-break-gap,
-.rm-page-break,
-.page-break-gap {
-  position: relative !important;
-  border: 0 !important;
-  outline: 0 !important;
-  box-shadow: none !important;
-  background: var(--bg, #0d1015) !important;
-  overflow: visible !important;
-}
-
-.rm-pagination-gap::after,
-.rm-page-break-gap::after,
-.page-break-gap::after {
-  content: "" !important;
-  position: absolute !important;
-  top: 0 !important;
-  bottom: 0 !important;
-  left: -4px !important;
-  right: -4px !important;
-  background: var(--bg, #0d1015) !important;
-  border: 0 !important;
-  pointer-events: none !important;
-  z-index: 30 !important;
+.document-content [style*="text-align: justify"] {
+  text-align: justify;
 }
 
 /* =========================================================
-   MENU ORGANIZADO DA IMAGEM + PAINÉIS FLUTUANTES (LIMPO)
+   RÉGUA MAGNÉTICA ABNT E PREDEFINIÇÕES DE RECUO
    ========================================================= */
 
+.abnt-ruler-dock {
+  flex-shrink: 0;
+  z-index: 165;
+  background: var(--surface);
+  color: var(--text);
+  border-bottom: 1px solid var(--line);
+  padding: 6px 10px 7px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.abnt-ruler-presets {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  max-width: 794px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+.ruler-chip {
+  flex-shrink: 0;
+  height: 26px;
+  padding: 0 8px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--control-bg);
+  color: var(--text);
+  font-size: 11px;
+  font-weight: 550;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.ruler-chip:hover {
+  background: var(--control-hover);
+}
+
+.ruler-chip.is-active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-contrast);
+}
+
+.ruler-chip.is-abnt.is-active {
+  background: var(--abnt-ok);
+  border-color: var(--abnt-ok);
+  color: #ffffff;
+}
+
+.theme-dark .ruler-chip.is-abnt.is-active {
+  color: #0b1910;
+}
+
+.ruler-lh-group {
+  flex-shrink: 0;
+  display: inline-flex;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--control-bg);
+}
+
+.ruler-lh-group button {
+  height: 26px;
+  padding: 0 8px;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.ruler-lh-group button + button {
+  border-left: 1px solid var(--line);
+}
+
+.ruler-lh-group button.is-active {
+  background: var(--soft);
+  color: var(--text);
+}
+
+.ruler-close-btn {
+  margin-left: auto;
+  flex-shrink: 0;
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  display: grid;
+  place-items: center;
+}
+
+.ruler-close-btn:hover {
+  background: var(--soft);
+  color: var(--text);
+}
+
+.abnt-ruler-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  max-width: 794px;
+  margin: 0 auto;
+}
+
+.ruler-margin-cap {
+  flex-shrink: 0;
+  font-size: 9px;
+  font-weight: 650;
+  color: var(--muted);
+  padding: 3px 5px;
+  border-radius: 4px;
+  background: var(--soft);
+  border: 1px dashed var(--line);
+}
+
+.abnt-ruler-track {
+  position: relative;
+  flex: 1;
+  height: 36px;
+  border-radius: 7px;
+  background: var(--control-bg);
+  border: 1px solid var(--line);
+  touch-action: none;
+}
+
+.ruler-tick {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  pointer-events: none;
+}
+
+.ruler-tick::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  left: 0;
+  width: 1px;
+  height: 6px;
+  background: var(--line);
+}
+
+.ruler-tick.is-major::before {
+  height: 11px;
+  background: var(--muted);
+  opacity: 0.6;
+}
+
+.ruler-tick span {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  transform: translate(-50%, -50%);
+  font-size: 9px;
+  font-weight: 600;
+  color: var(--muted);
+  background: var(--control-bg);
+  padding: 0 2px;
+}
+
+/* Marcadores verdes destacados nos pontos oficiais da ABNT (0, 1.25 e 4 cm) */
+.ruler-abnt-landmark {
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  width: 2px;
+  transform: translateX(-50%);
+  background: var(--abnt-ok);
+  opacity: 0.72;
+  border-radius: 2px;
+  pointer-events: none;
+}
+
+.ruler-handle {
+  position: absolute;
+  transform: translateX(-50%);
+  width: 28px;
+  height: 18px;
+  padding: 0;
+  border: 1.5px solid var(--surface);
+  display: grid;
+  place-items: center;
+  touch-action: none;
+  cursor: ew-resize;
+  z-index: 4;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.22);
+  transition: transform 0.08s ease;
+}
+
+.ruler-handle.handle-first {
+  top: -2px;
+  border-radius: 4px 4px 9px 9px;
+  background: var(--accent);
+  color: var(--accent-contrast);
+}
+
+.ruler-handle.handle-left {
+  bottom: -2px;
+  border-radius: 9px 9px 4px 4px;
+  background: var(--text);
+  color: var(--surface);
+}
+
+.ruler-handle.is-dragging {
+  transform: translateX(-50%) scale(1.12);
+  z-index: 8;
+}
+
+.ruler-handle .handle-cap {
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.ruler-drag-tooltip {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  transform: translateX(-50%);
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: var(--surface-elevated);
+  color: var(--text);
+  border: 1px solid var(--line);
+  box-shadow: var(--popover-shadow);
+  font-size: 11px;
+  font-weight: 650;
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 20;
+}
+
+.ruler-drag-tooltip.is-abnt {
+  background: var(--abnt-ok);
+  border-color: var(--abnt-ok);
+  color: #ffffff;
+}
+
+.theme-dark .ruler-drag-tooltip.is-abnt {
+  color: #0b1910;
+}
+
+.abnt-ruler-status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  max-width: 794px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+.ruler-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 650;
+  background: var(--soft);
+  color: var(--text);
+}
+
+.ruler-badge.is-abnt {
+  background: var(--abnt-ok-soft);
+  color: var(--abnt-ok);
+}
+
+.ruler-hint {
+  font-size: 10px;
+  color: var(--muted);
+}
+
+/* Linha-guia vertical tracejada na folha A4 durante o arraste da régua */
+.abnt-ruler-guide-line {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 0;
+  border-left: 1.5px dashed var(--abnt-ok);
+  pointer-events: none;
+  z-index: 65;
+}
+
+/* Tabelas no documento — contidas estritamente na área útil A4 com quebra automática */
+.paper .document-content.rm-with-pagination table,
+.document-content table {
+  display: table !important;
+  table-layout: fixed !important;
+  border-collapse: collapse !important;
+  width: var(--mt-table-width, 100%) !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  margin-top: 10pt !important;
+  margin-bottom: 10pt !important;
+  box-sizing: border-box !important;
+}
+
+.paper .document-content.rm-with-pagination table tbody,
+.document-content table tbody {
+  display: table-row-group !important;
+  max-height: none !important;
+  overflow: visible !important;
+}
+
+.paper .document-content.rm-with-pagination table tr,
+.document-content table tr {
+  display: table-row !important;
+}
+
+.paper .document-content.rm-with-pagination table th,
+.paper .document-content.rm-with-pagination table td,
+.document-content th,
+.document-content td {
+  display: table-cell !important;
+  box-sizing: border-box !important;
+  border: 1px solid var(--paper-border) !important;
+  padding: 6px 8px !important;
+  vertical-align: top !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  font-size: 10pt;
+  line-height: 1.3;
+  overflow-wrap: anywhere !important;
+  word-break: break-word !important;
+  white-space: normal !important;
+}
+
+.document-content td p,
+.document-content th p {
+  text-indent: 0 !important;
+  margin: 0 0 2pt !important;
+  font-size: 10pt;
+  line-height: 1.3;
+  text-align: left;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.document-content td p:last-child,
+.document-content th p:last-child {
+  margin-bottom: 0 !important;
+}
+
+.document-content th {
+  font-weight: 700;
+  background: var(--soft);
+}
+
+.document-content .selectedCell {
+  background: var(--abnt-ok-soft) !important;
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+/* Alça lateral arrastável diretamente sobre a borda da tabela ativa */
+.abnt-table-resize-handle {
+  position: absolute;
+  width: 22px;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: ew-resize;
+  touch-action: none;
+  pointer-events: auto;
+}
+
+.abnt-table-resize-grip {
+  width: 8px;
+  height: 36px;
+  max-height: 75%;
+  border-radius: 999px;
+  background: var(--accent);
+  border: 2px solid var(--surface);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.32);
+  transition: transform 0.1s ease;
+}
+
+.abnt-table-resize-handle.is-dragging .abnt-table-resize-grip {
+  transform: scale(1.2);
+}
+
+.abnt-table-resize-badge {
+  position: absolute;
+  top: -28px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-contrast);
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: var(--popover-shadow);
+}
+
+/* Barra contextual flutuante colada à tabela ativa */
+.abnt-table-bar {
+  position: fixed;
+  z-index: 250;
+  width: max-content;
+  max-width: min(94vw, 620px);
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 6px 8px;
+  border-radius: 12px;
+  background: var(--surface-elevated);
+  color: var(--text);
+  border: 1px solid var(--line);
+  box-shadow: var(--popover-shadow);
+  -webkit-user-select: none;
+  user-select: none;
+  overflow: hidden;
+}
+
+.abnt-table-bar.is-above {
+  transform: translate(-50%, -100%);
+}
+
+.abnt-table-bar.is-below {
+  transform: translate(-50%, 0);
+}
+
+.abnt-table-bar-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.abnt-table-bar-row::-webkit-scrollbar {
+  display: none;
+}
+
+.abnt-table-bar-row.is-size-row {
+  padding-top: 5px;
+  border-top: 1px solid var(--line);
+  gap: 8px;
+}
+
+.abnt-table-bar button,
+.abnt-table-bar label {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: 7px;
+  border: 1px solid var(--line);
+  background: var(--control-bg);
+  color: var(--text);
+  font-size: 11px;
+  font-weight: 550;
+  white-space: nowrap;
+}
+
+.abnt-table-bar button:hover {
+  background: var(--control-hover);
+}
+
+.abnt-table-bar button.is-active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-contrast);
+}
+
+.abnt-table-bar button.is-danger {
+  color: var(--danger);
+}
+
+.abnt-table-bar input[type="color"] {
+  width: 18px;
+  height: 18px;
+  border: 0;
+  padding: 0;
+  background: transparent;
+}
+
+.table-mini-group {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.table-mini-label {
+  font-size: 10px;
+  font-weight: 650;
+  color: var(--muted);
+  margin-right: 2px;
+}
+
+.table-mini-group button {
+  min-width: 26px;
+  padding: 0 6px;
+}
+
+.table-mini-group .table-pct-btn {
+  min-width: 42px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+}
+
+/* =========================================================
+   SUMÁRIO INTERATIVO ABNT (NBR 6027)
+   ========================================================= */
+
+.mt-toc-block {
+  position: relative;
+  margin: 10pt 0 18pt;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.mt-toc-inner {
+  position: relative;
+  padding: 8px 6px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  transition: border-color 0.14s ease, background-color 0.14s ease;
+}
+
+.mt-toc-block.is-selected .mt-toc-inner {
+  border-color: var(--accent);
+  background: var(--abnt-ok-soft);
+}
+
+.mt-toc-heading {
+  font-size: 14pt;
+  font-weight: 700;
+  text-align: center;
+  margin: 0 0 14pt;
+  line-height: 1.3;
+  text-indent: 0;
+  color: inherit;
+}
+
+.mt-toc-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5pt;
+}
+
+.mt-toc-row {
+  display: flex;
+  align-items: baseline;
+  width: 100%;
+  gap: 6px;
+  font-size: 12pt;
+  line-height: 1.4;
+  color: inherit;
+  cursor: pointer;
+}
+
+.mt-toc-row.level-0 {
+  font-weight: 700;
+  padding-left: 0;
+}
+
+.mt-toc-row.level-1 {
+  font-weight: 400;
+  padding-left: 0.8cm;
+}
+
+.mt-toc-row.level-2 {
+  font-weight: 400;
+  padding-left: 1.6cm;
+  font-style: italic;
+}
+
+.mt-toc-label {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+.mt-toc-leader {
+  flex: 1 1 18px;
+  min-width: 12px;
+  height: 0;
+  position: relative;
+  top: -3px;
+}
+
+.mt-toc-leader.leader-dots {
+  border-bottom: 2px dotted currentColor;
+  opacity: 0.65;
+}
+
+.mt-toc-leader.leader-dashed {
+  border-bottom: 1.5px dashed currentColor;
+  opacity: 0.6;
+}
+
+.mt-toc-leader.leader-solid {
+  border-bottom: 1px solid currentColor;
+  opacity: 0.6;
+}
+
+.mt-toc-leader.leader-none {
+  border-bottom: none;
+}
+
+.mt-toc-page {
+  flex: 0 0 auto;
+  font-variant-numeric: tabular-nums;
+  font-weight: 400;
+  text-align: right;
+  min-width: 18px;
+}
+
+.mt-toc-empty {
+  margin: 0 !important;
+  text-indent: 0 !important;
+  text-align: center !important;
+  font-size: 11pt !important;
+  color: var(--muted);
+}
+
+/* Botão discreto "Atualizar sumário" quando há alterações detectadas */
+.mt-toc-stale-badge {
+  position: absolute;
+  top: -10px;
+  right: 4px;
+  z-index: 30;
+  transform-origin: top right;
+  transform: scale(clamp(0.85, calc(1 / var(--paper-scale, 1)), 1.65));
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid var(--abnt-ok);
+  background: var(--surface-elevated);
+  color: var(--abnt-ok);
+  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+  font-size: 11px;
+  font-weight: 650;
+  box-shadow: var(--popover-shadow);
+}
+
+.mt-toc-stale-badge:hover {
+  background: var(--abnt-ok);
+  color: #ffffff;
+}
+
+/* Barra flutuante de configuração do Sumário (portal em escala real 100%) */
+.mt-toc-toolbar {
+  position: fixed;
+  z-index: 260;
+  width: max-content;
+  max-width: min(94vw, 440px);
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: var(--surface-elevated);
+  color: var(--text);
+  border: 1px solid var(--line);
+  box-shadow: var(--popover-shadow);
+  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.mt-toc-toolbar.is-above {
+  transform: translate(-50%, -100%);
+}
+
+.mt-toc-toolbar.is-below {
+  transform: translate(-50%, 0);
+}
+
+.mt-toc-toolbar-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.mt-toc-toolbar-row.is-leaders {
+  padding-top: 5px;
+  border-top: 1px solid var(--line);
+}
+
+.mt-toc-toolbar-label {
+  font-size: 11px;
+  font-weight: 650;
+  color: var(--muted);
+  margin-right: 2px;
+}
+
+.mt-toc-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 9px;
+  border-radius: 7px;
+  border: 1px solid var(--line);
+  background: var(--control-bg);
+  color: var(--text);
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.mt-toc-btn:hover {
+  background: var(--control-hover);
+}
+
+.mt-toc-btn.is-primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-contrast);
+}
+
+.mt-toc-btn.is-primary.is-done {
+  background: var(--abnt-ok);
+  border-color: var(--abnt-ok);
+  color: #ffffff;
+}
+
+.mt-toc-btn.is-active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-contrast);
+}
+
+.mt-toc-btn.is-danger {
+  color: var(--danger);
+}
+
+/* Biodata ABNT no rodapé da página 1 */
+.abnt-biodata-footer {
+  position: absolute;
+  top: calc(1123px - 86px);
+  left: 113px;
+  transform: translateY(-100%);
+  max-width: 560px;
+  padding-top: 6px;
+  border-top: 1px solid currentColor;
+  font-size: 9pt;
+  line-height: 1.25;
+  text-align: left;
+  z-index: 4;
+  background: transparent;
+  color: inherit;
+}
+
+.abnt-biodata-footer p {
+  margin: 0 0 3px;
+  text-indent: 0;
+  font-size: 9pt;
+  line-height: 1.25;
+}
+
+/* Controle compacto de zoom */
+.zoom-pill {
+  position: fixed;
+  right: 12px;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 14px);
+  z-index: 170;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px 4px;
+  border-radius: 999px;
+  background: var(--surface-elevated);
+  color: var(--text);
+  border: 1px solid var(--line);
+  box-shadow: var(--popover-shadow);
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.editor-shell.toolbar-bottom .zoom-pill {
+  bottom: calc(env(safe-area-inset-bottom, 0px) + var(--toolbar-h) + 18px);
+}
+
+.editor-shell.toolbar-right .zoom-pill {
+  right: calc(var(--side-toolbar-w) + 12px);
+}
+
+.zoom-pill button {
+  height: 26px;
+  min-width: 26px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text);
+  font-size: 11px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.zoom-pill button:hover {
+  background: var(--soft);
+}
+
+.zoom-pill .zoom-value {
+  padding: 0 7px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* =========================================================
+   EDIÇÃO DE IMAGENS (RESIZABLE IMAGE)
+   ========================================================= */
+
+.mt-res-img {
+  position: relative;
+  display: flex;
+  width: 100%;
+  margin: 10px 0;
+  overflow: visible;
+  pointer-events: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.mt-res-img.align-left {
+  justify-content: flex-start;
+}
+
+.mt-res-img.align-center {
+  justify-content: center;
+}
+
+.mt-res-img.align-right {
+  justify-content: flex-end;
+}
+
+.mt-res-img.is-selected {
+  z-index: 45;
+}
+
+.mt-res-img-inner {
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+  pointer-events: auto;
+  overflow: visible;
+  border-radius: 4px;
+}
+
+.mt-res-img.is-selected .mt-res-img-inner {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.mt-res-img img {
+  display: block;
+  max-width: 100%;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.mt-img-caption {
+  font-size: 10pt;
+  font-weight: 600;
+  text-align: center;
+  margin-bottom: 4px;
+  line-height: 1.25;
+  text-indent: 0;
+}
+
+.mt-img-source {
+  font-size: 9pt;
+  text-align: center;
+  margin-top: 4px;
+  line-height: 1.25;
+  color: var(--muted);
+  text-indent: 0;
+}
+
+/* Alças de redimensionamento */
+.mt-handle {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--accent);
+  border: 2px solid var(--surface);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+  z-index: 50;
+  touch-action: none;
+}
+
+.mt-handle.se {
+  right: -7px;
+  bottom: -7px;
+  cursor: nwse-resize;
+}
+
+.mt-handle.e {
+  right: -7px;
+  top: 50%;
+  transform: translateY(-50%);
+  cursor: ew-resize;
+}
+
+.mt-handle.s {
+  bottom: -7px;
+  left: 50%;
+  transform: translateX(-50%);
+  cursor: ns-resize;
+}
+
+/* Menu de botões acima da imagem */
 .mt-res-img-toolbar-wrap {
-  position: absolute !important;
-  bottom: calc(100% + 8px) !important;
-  left: 50% !important;
-  transform: translateX(-50%) !important;
-  display: flex !important;
-  flex-direction: column !important;
-  align-items: center !important;
-  gap: 6px !important;
-  z-index: 60 !important;
-  max-width: min(92vw, 480px) !important;
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  z-index: 80;
+  pointer-events: auto;
+  max-width: min(92vw, 480px);
 }
 
 .mt-res-img.align-left .mt-res-img-toolbar-wrap {
-  left: 0 !important;
-  transform: none !important;
-  align-items: flex-start !important;
+  left: 0;
+  transform: none;
+  align-items: flex-start;
 }
 
 .mt-res-img.align-right .mt-res-img-toolbar-wrap {
-  left: auto !important;
-  right: 0 !important;
-  transform: none !important;
-  align-items: flex-end !important;
+  left: auto;
+  right: 0;
+  transform: none;
+  align-items: flex-end;
 }
 
-.mt-res-img-toolbar-wrap .mt-res-img-toolbar {
-  position: static !important;
-  transform: none !important;
-  display: flex !important;
-  flex-wrap: nowrap !important;
-  gap: 4px !important;
-  background: rgba(15, 23, 42, 0.96) !important;
-  border: 1px solid rgba(148, 163, 184, 0.25) !important;
-  border-radius: 10px !important;
-  padding: 4px !important;
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35) !important;
-}
-
+.mt-res-img-toolbar,
 .mt-res-img-subtoolbar {
-  display: flex !important;
-  flex-wrap: nowrap !important;
-  gap: 4px !important;
-  background: rgba(15, 23, 42, 0.96) !important;
-  border: 1px solid rgba(148, 163, 184, 0.25) !important;
-  border-radius: 10px !important;
-  padding: 4px !important;
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35) !important;
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 10px;
+  background: var(--surface-elevated);
+  border: 1px solid var(--line);
+  box-shadow: var(--popover-shadow);
+  pointer-events: auto;
 }
 
 .mt-res-img-toolbar button,
 .mt-res-img-subtoolbar button {
-  padding: 5px 9px !important;
-  border-radius: 7px !important;
-  font-size: 11px !important;
-  white-space: nowrap !important;
-  color: #e2e8f0 !important;
-  background: rgba(30, 41, 59, 0.9) !important;
-  border: none !important;
-  cursor: pointer !important;
+  padding: 5px 9px;
+  border-radius: 7px;
+  font-size: 11px;
+  font-weight: 500;
+  white-space: nowrap;
+  color: var(--text);
+  background: var(--control-bg);
+  border: 1px solid var(--line);
 }
 
 .mt-res-img-toolbar button.is-active {
-  background: var(--accent, #6366f1) !important;
-  color: #ffffff !important;
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-contrast);
 }
 
-/* Painéis de Título/Legenda e Recorte flutuando ao lado da imagem */
+/* Painéis de Título/Fonte e Recorte da imagem */
 .mt-meta-panel,
 .mt-crop-panel {
-  position: absolute !important;
-  top: 0 !important;
-  left: calc(100% + 12px) !important;
-  width: 250px !important;
-  max-width: min(92vw, 280px) !important;
-  box-sizing: border-box !important;
-  z-index: 90 !important;
-  background: rgba(15, 23, 42, 0.96) !important;
-  border: 1px solid rgba(148, 163, 184, 0.3) !important;
-  border-radius: 12px !important;
-  padding: 10px !important;
-  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45) !important;
-  margin: 0 !important;
-  display: flex !important;
-  flex-direction: column !important;
-  gap: 8px !important;
-  overflow: hidden !important;
+  position: absolute;
+  top: 0;
+  left: calc(100% + 12px);
+  width: 245px;
+  max-width: min(92vw, 280px);
+  z-index: 95;
+  background: var(--surface-elevated);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 10px 12px;
+  box-shadow: var(--popover-shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  pointer-events: auto;
 }
 
 .mt-res-img.align-right .mt-meta-panel,
 .mt-res-img.align-right .mt-crop-panel {
-  left: auto !important;
-  right: calc(100% + 12px) !important;
+  left: auto;
+  right: calc(100% + 12px);
 }
 
-.mt-crop-panel > div,
-.mt-crop-panel label {
-  display: flex !important;
-  align-items: center !important;
-  gap: 8px !important;
-  width: 100% !important;
-  min-width: 0 !important;
-  font-size: 12px !important;
-  color: #e2e8f0 !important;
-}
-
-.mt-crop-panel label > span,
-.mt-crop-panel > div > span:first-child {
-  display: inline-block !important;
-  min-width: 62px !important;
-  width: 62px !important;
-  flex-shrink: 0 !important;
-  text-align: left !important;
-}
-
-.mt-crop-panel input[type="range"] {
-  flex: 1 1 auto !important;
-  width: 100% !important;
-  min-width: 0 !important;
-  margin: 0 !important;
-  accent-color: var(--accent, #6366f1) !important;
-}
-
-@media (max-width: 640px) {
-  .mt-meta-panel,
-  .mt-crop-panel {
-    position: fixed !important;
-    top: auto !important;
-    bottom: 16px !important;
-    left: 50% !important;
-    right: auto !important;
-    transform: translateX(-50%) !important;
-    width: min(92vw, 340px) !important;
-    z-index: 300 !important;
-  }
-}
-
-/* Seleção de texto normal no mobile */
-.ProseMirror,
-.document-content,
-.document-content p,
-.document-content h1,
-.document-content h2,
-.document-content h3,
-.document-content li,
-.document-content blockquote {
-  user-select: text !important;
-  -webkit-user-select: text !important;
-  -webkit-touch-callout: default !important;
-}
-
-/* 1. Separa e alinha "DOCUMENTO" e "ÚLTIMA ALTERAÇÃO" na tela inicial */
-.doc-list-head,
-.documents-head,
-.docs-header,
-.table-head,
-.list-head {
-  display: flex !important;
-  align-items: center !important;
-  justify-content: space-between !important;
-  gap: 16px !important;
-  width: 100% !important;
-  box-sizing: border-box !important;
-}
-
-/* 2. Permite rolar o painel de Personalização no celular e DevMode mobile */
-.settings-drawer,
-.personalization-drawer,
-.appearance-drawer,
-.drawer-panel,
-.settings-panel,
-aside[class*="settings"],
-div[class*="drawer"] {
-  max-height: 100dvh !important;
-  overflow-y: auto !important;
-  -webkit-overflow-scrolling: touch !important;
-  overscroll-behavior: contain !important;
-  touch-action: pan-y !important;
-}
-
-/* Alinha exatamente o cabeçalho da lista de documentos na tela inicial */
-.document-list-head {
-  display: grid !important;
-  grid-template-columns: 1fr auto 36px !important;
-  align-items: center !important;
-  gap: 16px !important;
-  width: 100% !important;
-  box-sizing: border-box !important;
-  padding: 8px 0 !important;
-  font-size: 11px !important;
-  letter-spacing: 0.06em !important;
-  opacity: 0.7 !important;
-}
-
-
-/* =========================================================
-   BARRA DE FERRAMENTAS RESPONSIVA (QUEBRA LINHA NO MOBILE)
-   ========================================================= */
-.toolbar,
-.editor-toolbar {
-  display: flex !important;
-  flex-wrap: wrap !important;
-  align-items: center !important;
-  gap: 4px !important;
-  height: auto !important;
-  min-height: 44px !important;
-  width: 100% !important;
-  max-width: 100% !important;
-  overflow-x: visible !important;
-  box-sizing: border-box !important;
-}
-
-.toolbar > *,
-.editor-toolbar > * {
-  flex-shrink: 0 !important;
-}
-
-/* 1. Barra sempre ACIMA do rodapé/biodata ao rolar */
-.toolbar,
-.editor-toolbar {
-  z-index: 150 !important;
-}
-
-.abnt-biodata-footer,
-.biodata-footer,
-.page-footer {
-  z-index: 2 !important;
-}
-
-/* 2. Barra na LATERAL (esquerda/direita) fina, sem ocupar a tela toda */
-.toolbar-left .toolbar,
-.toolbar-right .toolbar,
-.editor-layout.toolbar-left .toolbar,
-.editor-layout.toolbar-right .toolbar,
-.toolbar[data-position="left"],
-.toolbar[data-position="right"] {
-  width: 56px !important;
-  min-width: 56px !important;
-  max-width: 56px !important;
-  flex-direction: column !important;
-  flex-wrap: nowrap !important;
-  overflow-y: auto !important;
-  overflow-x: hidden !important;
-}
-
-/* 1. Hierarquia correta de camadas: Biodata (1) < Barra (10) < Header/Menus/Personalização (200+) */
-.abnt-biodata-footer,
-.biodata-footer,
-.page-footer {
-  z-index: 1 !important;
-}
-
-.toolbar,
-.editor-toolbar {
-  z-index: 10 !important;
-}
-
-.editor-header {
-  z-index: 50 !important;
-}
-
-.settings-drawer,
-.personalization-drawer,
-.appearance-drawer,
-.drawer-panel,
-.settings-panel,
-aside[class*="settings"],
-div[class*="drawer"],
-div[class*="modal"],
-div[class*="popover"],
-div[class*="menu"] {
-  z-index: 200 !important;
-}
-
-/* 2. Remove o vão na parte de baixo quando a barra está na lateral */
-.toolbar-left .toolbar,
-.toolbar-right .toolbar,
-.editor-layout.toolbar-left .toolbar,
-.editor-layout.toolbar-right .toolbar,
-.toolbar[data-position="left"],
-.toolbar[data-position="right"] {
-  min-height: calc(100vh - 58px) !important;
-  height: auto !important;
-  align-self: stretch !important;
-}
-
-/* 1. Dá respiro no topo do painel de Personalização */
-.settings-drawer,
-.personalization-drawer,
-.appearance-drawer,
-.drawer-panel,
-.settings-panel,
-aside[class*="settings"],
-div[class*="drawer"] {
-  padding-top: 24px !important;
-  top: 0 !important;
-}
-
-/* 2. Barra lateral: ícones acompanham a rolagem sem vão embaixo */
-.toolbar-left .toolbar,
-.toolbar-right .toolbar,
-.editor-layout.toolbar-left .toolbar,
-.editor-layout.toolbar-right .toolbar,
-.toolbar[data-position="left"],
-.toolbar[data-position="right"] {
-  position: sticky !important;
-  top: 58px !important;
-  height: calc(100vh - 58px) !important;
-  min-height: calc(100vh - 58px) !important;
-  align-self: flex-start !important;
-  overflow-y: auto !important;
-}
-
-/* 1. Painel de Personalização perfeitamente alinhado abaixo do header (sem cortar o título) */
-.settings-drawer,
-.personalization-drawer,
-.appearance-drawer,
-.drawer-panel,
-.settings-panel,
-aside[class*="settings"],
-div[class*="drawer"] {
-  top: 58px !important;
-  height: calc(100dvh - 58px) !important;
-  max-height: calc(100dvh - 58px) !important;
-  padding-top: 20px !important;
-  z-index: 400 !important;
-  overflow-y: auto !important;
-}
-
-/* 2. Garante que o menu e os painéis de edição da imagem apareçam sempre por cima */
-.mt-res-img-toolbar-wrap,
-.mt-res-img-toolbar,
-.mt-res-img-subtoolbar,
-.mt-meta-panel,
-.mt-crop-panel {
-  z-index: 120 !important;
-}
-
-/* 3. Evita que o navegador tente cancelar o touchmove durante o arraste da imagem */
-.mt-res-img,
-.mt-res-img img {
-  touch-action: none !important;
-}
-
-/* Painel de Personalização SEMPRE acima do header e da barra, sem cortar o título */
-.settings-backdrop {
-  position: fixed !important;
-  inset: 0 !important;
-  z-index: 9999 !important;
-  background: rgba(0, 0, 0, 0.45) !important;
-  display: flex !important;
-  justify-content: flex-end !important;
-}
-
-.settings-panel {
-  position: relative !important;
-  top: 0 !important;
-  height: 100dvh !important;
-  max-height: 100dvh !important;
-  overflow-y: auto !important;
-  padding-top: 24px !important;
-  box-sizing: border-box !important;
-  z-index: 10000 !important;
-}
-
-.settings-header {
-  margin-top: 0 !important;
-  padding-top: 8px !important;
-}
-
-/* Garante que o menu de edição da imagem fique visível acima do texto */
-.mt-res-img-toolbar-wrap,
-.mt-res-img-toolbar,
-.mt-res-img-subtoolbar,
-.mt-meta-panel,
-.mt-crop-panel {
-  z-index: 250 !important;
-}
-
-/* Garante que o menu de edição da imagem nunca seja cortado e sempre fique visível */
-.mt-res-img,
-.mt-res-img-inner {
-  position: relative !important;
-  overflow: visible !important;
-}
-
-.mt-res-img.is-selected {
-  z-index: 300 !important;
-}
-
-.mt-res-img-toolbar-wrap {
-  position: absolute !important;
-  top: 8px !important;
-  bottom: auto !important;
-  left: 50% !important;
-  transform: translateX(-50%) !important;
-  display: flex !important;
-  flex-direction: column !important;
-  align-items: center !important;
-  gap: 6px !important;
-  z-index: 350 !important;
-  pointer-events: auto !important;
-}
-
-.mt-res-img-toolbar,
-.mt-res-img-subtoolbar {
-  display: flex !important;
-  pointer-events: auto !important;
-}
-
-/* 1. Remove o "bloco invisível" ao lado direito da imagem */
-.mt-res-img {
-  pointer-events: none !important;
-}
-
-.mt-res-img-inner,
-.mt-res-img-toolbar-wrap,
-.mt-res-img-toolbar,
-.mt-res-img-subtoolbar,
-.mt-meta-panel,
-.mt-crop-panel {
-  pointer-events: auto !important;
-}
-
-/* 2. Menu de botões SEMPRE acima da imagem (sem cobrir o painel de recorte) */
-.mt-res-img-toolbar-wrap {
-  position: absolute !important;
-  top: auto !important;
-  bottom: calc(100% + 10px) !important;
-  left: 0 !important;
-  transform: none !important;
-  align-items: flex-start !important;
-  z-index: 360 !important;
-}
-
-.mt-res-img.align-right .mt-res-img-toolbar-wrap {
-  left: auto !important;
-  right: 0 !important;
-  align-items: flex-end !important;
-}
-
-.mt-res-img.align-center .mt-res-img-toolbar-wrap {
-  left: 50% !important;
-  transform: translateX(-50%) !important;
-  align-items: center !important;
-}
-
-/* 3. Painel de recorte compacto e com todas as barras perfeitamente alinhadas */
-.mt-crop-panel {
-  width: 235px !important;
-  max-width: min(90vw, 240px) !important;
-  padding: 10px 12px !important;
-  gap: 8px !important;
-  z-index: 340 !important;
-}
-
-.mt-crop-panel label > span,
-.mt-crop-panel > div > span:first-child {
-  min-width: 68px !important;
-  width: 68px !important;
-  flex-shrink: 0 !important;
-  font-size: 11px !important;
-}
-
-.mt-crop-panel input[type="range"] {
-  flex: 1 1 auto !important;
-  min-width: 0 !important;
-  width: 100% !important;
-  margin: 0 !important;
-}
-
-/* Centraliza os itens da barra de ferramentas no topo e em baixo */
-.toolbar,
-.editor-toolbar {
-  justify-content: center !important;
-}
-
-/* Mantém o alinhamento normal quando estiver na lateral */
-.toolbar-left .toolbar,
-.toolbar-right .toolbar,
-.editor-layout.toolbar-left .toolbar,
-.editor-layout.toolbar-right .toolbar,
-.toolbar[data-position="left"],
-.toolbar[data-position="right"] {
-  justify-content: flex-start !important;
-}
-
-/* Habilita seleção de texto normal por toque/long-press no editor mobile */
-.paper,
-.document-content,
-.ProseMirror,
-.ProseMirror * {
-  -webkit-user-select: text !important;
-  user-select: text !important;
-  -webkit-touch-callout: default !important;
-  touch-action: pan-x pan-y !important;
-}
-
-/* Mantém apenas imagens livres sem seleção de texto ao arrastar */
-.mt-res-img,
-.mt-res-img-inner,
-.mt-res-img img {
-  -webkit-user-select: none !important;
-  user-select: none !important;
-}
-
-/* =========================================================
-   FOLHA ADAPTADA E CENTRALIZADA NO MOBILE (SEM CORTAR LADOS)
-   ========================================================= */
-@media (max-width: 820px) {
-  .page-viewport {
-    width: 100% !important;
-    max-width: 100% !important;
-    padding: 12px 8px !important;
-    display: flex !important;
-    flex-direction: column !important;
-    align-items: center !important;
-    overflow-x: hidden !important;
-    box-sizing: border-box !important;
-  }
-
-  .paper,
-  .document-page,
-  .page-canvas,
-  .a4-page {
-    width: 100% !important;
-    max-width: 100% !important;
-    min-width: 0 !important;
-    margin-left: auto !important;
-    margin-right: auto !important;
-    padding-left: 18px !important;
-    padding-right: 18px !important;
-    box-sizing: border-box !important;
-  }
-
-  .ProseMirror {
-    width: 100% !important;
-    max-width: 100% !important;
-    box-sizing: border-box !important;
-    overflow-wrap: break-word !important;
-    word-break: break-word !important;
-  }
-
-  .ProseMirror img,
-  .mt-res-img-inner {
-    max-width: 100% !important;
-    height: auto !important;
-  }
-}
-
-/* =========================================================
-   MODO IMPRESSÃO REAL NO MOBILE (ESCALA PROPORCIONAL A4)
-   Substitui o achatamento anterior por zoom proporcional
-   ========================================================= */
-@media (max-width: 820px) {
-  .page-viewport {
-    width: 100% !important;
-    max-width: 100% !important;
-    padding: 8px 0 !important;
-    display: flex !important;
-    flex-direction: column !important;
-    align-items: center !important;
-    overflow-x: hidden !important;
-  }
-
-  .paper,
-  .document-page,
-  .page-canvas,
-  .a4-page {
-    width: 794px !important;
-    min-width: 794px !important;
-    max-width: 794px !important;
-    padding-left: 113px !important;
-    padding-right: 76px !important;
-    margin-left: auto !important;
-    margin-right: auto !important;
-    zoom: calc((100vw - 16px) / 794) !important;
-  }
-
-  .ProseMirror {
-    width: auto !important;
-    max-width: none !important;
-  }
-}
-
-/* Libera arrastar/rolar para os lados no mobile sem cortar a esquerda */
-@media (max-width: 820px) {
-  .page-viewport {
-    overflow-x: auto !important;
-    overflow-y: auto !important;
-    -webkit-overflow-scrolling: touch !important;
-    touch-action: pan-x pan-y !important;
-    align-items: flex-start !important;
-  }
-
-  .paper,
-  .document-page,
-  .page-canvas,
-  .a4-page {
-    margin-left: auto !important;
-    margin-right: auto !important;
-    touch-action: pan-x pan-y !important;
-  }
-}
-
-/* =========================================================
-   TRAVA A4 REAL (794px) EM QUALQUER TELA
-   Garante que o número de linhas na tela seja IDÊNTICO ao PDF
-   ========================================================= */
-@media (max-width: 820px) {
-  .page-viewport {
-    width: 100% !important;
-    max-width: 100% !important;
-    overflow-x: auto !important;
-    overflow-y: auto !important;
-    -webkit-overflow-scrolling: touch !important;
-    touch-action: pan-x pan-y !important;
-    display: block !important;
-    padding: 12px !important;
-    box-sizing: border-box !important;
-  }
-
-  .paper,
-  .document-page,
-  .page-canvas,
-  .a4-page {
-    width: 794px !important;
-    min-width: 794px !important;
-    max-width: 794px !important;
-    zoom: 1 !important;
-    margin: 0 auto 16px auto !important;
-    padding-left: 113px !important;
-    padding-right: 76px !important;
-    box-sizing: border-box !important;
-  }
-
-  .ProseMirror {
-    width: auto !important;
-    max-width: none !important;
-    white-space: normal !important;
-    overflow-wrap: break-word !important;
-    word-break: normal !important;
-  }
-}
-
-/* Evita quebrar a linha no meio da palavra ao mudar o tamanho da fonte */
-.ProseMirror span {
-  display: inline !important;
-  white-space: inherit !important;
-}
-
-.ProseMirror p,
-.ProseMirror {
-  word-break: normal !important;
-  overflow-wrap: break-word !important;
-}
-
-/* Escala proporcional A4 (794px) sem alterar a largura real das linhas */
-@media (max-width: 820px) {
-  .page-viewport {
-    width: 100% !important;
-    max-width: 100% !important;
-    overflow-x: auto !important;
-    overflow-y: auto !important;
-    -webkit-overflow-scrolling: touch !important;
-    touch-action: pan-x pan-y !important;
-    padding: 10px 0 !important;
-  }
-
-  .paper,
-  .document-page,
-  .page-canvas,
-  .a4-page {
-    width: 794px !important;
-    min-width: 794px !important;
-    max-width: 794px !important;
-    margin: 0 auto 16px auto !important;
-    padding-left: 113px !important;
-    padding-right: 76px !important;
-    zoom: calc((100vw - 20px) / 794) !important;
-    box-sizing: border-box !important;
-  }
-
-  .ProseMirror {
-    width: 100% !important;
-    max-width: 100% !important;
-    word-break: normal !important;
-    overflow-wrap: break-word !important;
-  }
-}
-
-/* =========================================================
-   CORREÇÃO COMPLETA PARA APK ANDROID (EDGE-TO-EDGE / MOTO EDGE 60)
-   ========================================================= */
-
-/* 1. Respeita a barra de status (topo) e barra de navegação (em baixo) */
-html, body, #root {
-  padding-top: env(safe-area-inset-top, 0px) !important;
-  padding-bottom: env(safe-area-inset-bottom, 0px) !important;
-  padding-left: env(safe-area-inset-left, 0px) !important;
-  padding-right: env(safe-area-inset-right, 0px) !important;
-  box-sizing: border-box !important;
-}
-
-/* 2. Painel de Personalização sempre dentro da área segura da tela */
-.settings-backdrop {
-  padding-top: env(safe-area-inset-top, 24px) !important;
-  padding-bottom: env(safe-area-inset-bottom, 16px) !important;
-  align-items: flex-start !important;
-}
-
-.settings-panel {
-  max-height: calc(100dvh - env(safe-area-inset-top, 24px) - env(safe-area-inset-bottom, 16px)) !important;
-  height: auto !important;
-  margin-top: 0 !important;
-  overflow-y: auto !important;
-}
-
-/* 3. Oculta a barra flutuante de seleção no mobile (evita brigar com Copiar/Recortar do Android) */
-@media (max-width: 820px), (pointer: coarse) {
-  #floating-toolbar,
-  .floating-toolbar,
-  .selection-toolbar {
-    display: none !important;
-  }
-}
-
-/* 4. Barra de ferramentas e cabeçalho compactos no modo PAISAGEM */
-@media (orientation: landscape) and (max-height: 540px) {
-  header,
-  .editor-header {
-    padding-top: 4px !important;
-    padding-bottom: 4px !important;
-    min-height: 40px !important;
-  }
-
-  .toolbar,
-  .editor-toolbar {
-    flex-wrap: nowrap !important;
-    overflow-x: auto !important;
-    overflow-y: hidden !important;
-    justify-content: flex-start !important;
-    padding: 4px 8px !important;
-    gap: 4px !important;
-  }
-}
-
-/* 5. Menu de edição de imagem colado na imagem (não sobe lá pro topo) */
-.mt-res-img-toolbar-wrap {
-  position: absolute !important;
-  top: auto !important;
-  bottom: calc(100% + 4px) !important;
-  left: 0 !important;
-  z-index: 360 !important;
-}
-
-/* Esconde o menu flutuante do editor no celular (evita conflito com Cut/Copy/Paste do Android) */
-@media (max-width: 820px), (pointer: coarse) {
-  .abnt-bubble-menu {
-    display: none !important;
-  }
-}
-
-.toolbar-select option {
-  background: #1e1e1e;
-  color: #f1f1f1;
-}
-
-/* Remove a faixa branca no topo e em baixo ao rolar/arrastar no Android */
-html, body, #root {
-  background-color: #141414 !important;
-  overscroll-behavior: none !important;
-  overscroll-behavior-y: none !important;
-}
-
-/* Corrige o padding triplo (html + body + #root) e trava a casca na tela */
-html {
-  padding: 0 !important;
-  margin: 0 !important;
-  height: 100% !important;
-  overflow: hidden !important;
-  background-color: #141414 !important;
-}
-
-body {
-  padding-top: env(safe-area-inset-top, 0px) !important;
-  padding-bottom: env(safe-area-inset-bottom, 0px) !important;
-  padding-left: env(safe-area-inset-left, 0px) !important;
-  padding-right: env(safe-area-inset-right, 0px) !important;
-  margin: 0 !important;
-  height: 100dvh !important;
-  overflow: hidden !important;
-  box-sizing: border-box !important;
-  background-color: #141414 !important;
-}
-
-#root {
-  padding: 0 !important;
-  margin: 0 !important;
-  height: 100% !important;
-  overflow-y: auto !important;
-  overflow-x: hidden !important;
-  overscroll-behavior: none !important;
-  box-sizing: border-box !important;
-}
-
-/* =========================================================
-   BARRA DE FERRAMENTAS COMPACTA COM SETINHA (EXPANDIR/RECOLHER)
-   ========================================================= */
-.toolbar-expand-btn {
-  display: none;
-}
-
-@media (max-width: 820px) {
-  .toolbar {
-    position: relative !important;
-    display: flex !important;
-    flex-wrap: nowrap !important;
-    overflow-x: auto !important;
-    overflow-y: hidden !important;
-    justify-content: flex-start !important;
-    align-items: center !important;
-    gap: 4px !important;
-    padding: 6px 46px 6px 8px !important;
-    min-height: 46px !important;
-    scrollbar-width: none !important;
-  }
-
-  .toolbar::-webkit-scrollbar {
-    display: none !important;
-  }
-
-  .toolbar.is-expanded {
-    flex-wrap: wrap !important;
-    overflow-x: hidden !important;
-    justify-content: center !important;
-    padding: 8px 46px 8px 8px !important;
-  }
-
-  .toolbar-expand-btn {
-    display: inline-flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    position: sticky !important;
-    right: 6px !important;
-    margin-left: auto !important;
-    flex-shrink: 0 !important;
-    width: 34px !important;
-    height: 34px !important;
-    border-radius: 8px !important;
-    background: #2a2a2a !important;
-    border: 1px solid rgba(255, 255, 255, 0.16) !important;
-    color: #fff !important;
-    font-size: 11px !important;
-    z-index: 5 !important;
-    order: 999 !important;
-  }
-}
-
-/* =========================================================
-   BARRA EXPANSÍVEL FLUTUANDO POR CIMA DA FOLHA (SEM EMPURRAR)
-   ========================================================= */
-@media (max-width: 820px) {
-  .editor-shell.toolbar-top {
-    position: relative !important;
-    padding-top: 46px !important;
-  }
-
-  .editor-shell.toolbar-top .toolbar {
-    position: absolute !important;
-    top: 0 !important;
-    left: 0 !important;
-    right: 0 !important;
-    z-index: 40 !important;
-    background: #1a1a1a !important;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.12) !important;
-  }
-
-  .editor-shell.toolbar-top .toolbar.is-expanded {
-    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55) !important;
-  }
-}
-
-/* =========================================================
-   POLIMENTO FINAL DA BARRA DE FERRAMENTAS (MOBILE)
-   ========================================================= */
-.toolbar-select {
-  height: 34px;
-  padding: 0 8px;
+.mt-meta-panel input[type="text"] {
+  width: 100%;
+  padding: 7px 9px;
   border-radius: 8px;
-  background: rgba(255, 255, 255, 0.08);
-  color: #f1f1f1;
-  border: 1px solid rgba(255, 255, 255, 0.16);
+  border: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--text);
   font-size: 12px;
-  max-width: 148px;
-  flex-shrink: 0;
 }
 
-.toolbar-select option {
-  background: #1e1e1e;
-  color: #f1f1f1;
+.mt-meta-panel button {
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--accent);
+  color: var(--accent-contrast);
+  font-size: 12px;
+  font-weight: 600;
 }
 
-@media (max-width: 820px) {
-  .editor-shell.toolbar-top .toolbar {
-    padding: 6px 48px 6px 10px !important;
-    gap: 6px !important;
-    justify-content: flex-start !important;
-    align-items: center !important;
-  }
-
-  .editor-shell.toolbar-top .toolbar.is-expanded {
-    padding: 10px 12px 12px 12px !important;
-    gap: 8px !important;
-    justify-content: center !important;
-    align-items: center !important;
-    flex-wrap: wrap !important;
-    overflow-x: hidden !important;
-    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55) !important;
-  }
-
-  /* Botão ▼/▲ sempre visível e alinhado sem cortar os ícones vizinhos */
-  .toolbar-expand-btn {
-    position: absolute !important;
-    right: 6px !important;
-    top: 6px !important;
-    margin-left: 0 !important;
-    width: 34px !important;
-    height: 34px !important;
-    background: #2b2b2b !important;
-    border: 1px solid rgba(255, 255, 255, 0.18) !important;
-    box-shadow: -8px 0 12px #1a1a1a !important;
-    z-index: 10 !important;
-  }
-
-  .toolbar.is-expanded .toolbar-expand-btn {
-    position: static !important;
-    box-shadow: none !important;
-    order: 999 !important;
-  }
-}
-
-/* =========================================================
-   BARRA FIXA NA TELA (NÃO SOME AO ROLAR) E SEM ROLAGEM HORIZONTAL
-   ========================================================= */
-@media (max-width: 820px) {
-  .editor-shell.toolbar-top {
-    position: relative !important;
-    padding-top: 46px !important;
-  }
-
-  .editor-shell.toolbar-top .toolbar {
-    position: fixed !important;
-    top: calc(env(safe-area-inset-top, 0px) + 56px) !important;
-    left: 0 !important;
-    right: 0 !important;
-    height: 46px !important;
-    overflow: hidden !important;
-    overflow-x: hidden !important;
-    overflow-y: hidden !important;
-    flex-wrap: nowrap !important;
-    justify-content: flex-start !important;
-    align-items: center !important;
-    padding: 6px 48px 6px 10px !important;
-    gap: 6px !important;
-    z-index: 50 !important;
-    background: #1a1a1a !important;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.12) !important;
-  }
-
-  .editor-shell.toolbar-top .toolbar.is-expanded {
-    height: auto !important;
-    overflow: visible !important;
-    flex-wrap: wrap !important;
-    justify-content: center !important;
-    padding: 10px 12px 12px 12px !important;
-    gap: 8px !important;
-    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55) !important;
-  }
-
-  .toolbar-expand-btn {
-    position: fixed !important;
-    top: calc(env(safe-area-inset-top, 0px) + 62px) !important;
-    right: 6px !important;
-    width: 34px !important;
-    height: 34px !important;
-    margin: 0 !important;
-    background: #2b2b2b !important;
-    border: 1px solid rgba(255, 255, 255, 0.18) !important;
-    box-shadow: -10px 0 14px #1a1a1a !important;
-    z-index: 60 !important;
-  }
-
-  .toolbar.is-expanded .toolbar-expand-btn {
-    position: static !important;
-    box-shadow: none !important;
-    order: 999 !important;
-  }
-}
-
-/* =========================================================
-   MENU DE ESTILOS PERSONALIZADO (SEM POPUP NATIVO BRANCO)
-   ========================================================= */
-.heading-dropdown {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  flex-shrink: 0;
-}
-
-.heading-trigger {
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: space-between !important;
-  gap: 8px !important;
-  min-width: 96px !important;
-  height: 32px !important;
-  padding: 0 10px !important;
-  border-radius: 8px !important;
-  background: #252525 !important;
-  color: #f3f4f6 !important;
-  border: 1px solid rgba(255, 255, 255, 0.14) !important;
-  font-size: 12px !important;
-  font-weight: 500 !important;
-  cursor: pointer;
-}
-
-.heading-caret {
-  font-size: 10px;
-  opacity: 0.75;
-}
-
-.heading-menu {
-  position: fixed;
-  top: calc(env(safe-area-inset-top, 0px) + 106px);
-  left: 10px;
-  min-width: 215px;
-  padding: 6px;
-  border-radius: 12px;
-  background: #1f1f1f;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.65);
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  z-index: 200;
-}
-
-.heading-menu button {
+.mt-crop-panel label {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 8px;
   width: 100%;
-  padding: 9px 10px;
-  border: none;
+  font-size: 11px;
+  color: var(--text);
+}
+
+.mt-crop-panel input[type="range"] {
+  flex: 1;
+  min-width: 0;
+  accent-color: var(--accent);
+}
+
+/* =========================================================
+   PAINEL DE PERSONALIZAÇÃO (SETTINGS)
+   ========================================================= */
+
+.settings-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 9990;
+  background: var(--backdrop);
+  display: flex;
+  justify-content: flex-end;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.settings-panel {
+  width: min(100%, 390px);
+  height: 100%;
+  max-height: 100%;
+  background: var(--surface);
+  color: var(--text);
+  padding: 22px 22px 26px;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  box-shadow: -12px 0 36px rgba(0, 0, 0, 0.25);
+}
+
+.settings-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--line);
+}
+
+.settings-header h2 {
+  font-size: 22px;
+  letter-spacing: -0.04em;
+  font-weight: 560;
+  margin: 0;
+}
+
+.setting-group {
+  padding: 18px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.setting-label {
+  display: block;
+  font-size: 11px;
+  font-weight: 650;
+  margin-bottom: 11px;
+}
+
+.theme-options {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border: 1px solid var(--line);
   border-radius: 8px;
+  overflow: hidden;
+}
+
+.theme-option {
+  height: 42px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 0;
   background: transparent;
-  color: #f3f4f6;
-  text-align: left;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.theme-option + .theme-option {
+  border-left: 1px solid var(--line);
+}
+
+.theme-option.selected {
+  background: var(--soft);
+  color: var(--text);
+  font-weight: 600;
+}
+
+.color-setting {
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--text);
+}
+
+.color-setting span {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.color-setting input {
+  width: 34px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid var(--line);
+  background: transparent;
+  border-radius: 6px;
+}
+
+.swatches {
+  display: flex;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.swatch {
+  width: 24px;
+  height: 24px;
+  border: 2px solid var(--surface);
+  outline: 1px solid transparent;
+  border-radius: 6px;
+}
+
+.swatch.active {
+  outline-color: var(--text);
+}
+
+.wallpaper-upload {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 40px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--control-bg);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 600;
   cursor: pointer;
 }
 
-.heading-menu button:hover,
-.heading-menu button.active {
-  background: rgba(99, 102, 241, 0.22);
-  color: #ffffff;
+.wallpaper-upload:hover {
+  background: var(--control-hover);
 }
 
-.hm-normal { font-size: 13px; font-weight: 400; }
-.hm-h1 { font-size: 15px; font-weight: 700; }
-.hm-h2 { font-size: 14px; font-weight: 700; }
-.hm-h3 { font-size: 13px; font-weight: 600; }
-.hm-size { font-size: 11px; color: #9ca3af; }
+.wallpaper-upload input {
+  display: none;
+}
 
-/* Ajuste fino para não cortar o topo entre o cabeçalho e a toolbar */
+.range-setting {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  justify-content: space-between;
+  margin-top: 12px;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.range-setting input {
+  width: 48%;
+  accent-color: var(--accent);
+}
+
+.remove-wallpaper {
+  margin-top: 10px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: 11px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.setting-help {
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--muted);
+  margin: 10px 0 0;
+}
+
+.setting-select {
+  width: 100%;
+  height: 40px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--control-bg);
+  color: var(--text);
+  font-size: 12px;
+}
+
+.toolbar-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.toolbar-option {
+  height: 38px;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.toolbar-option:nth-child(2n) {
+  border-left: 1px solid var(--line);
+}
+
+.toolbar-option:nth-child(n + 3) {
+  border-top: 1px solid var(--line);
+}
+
+.toolbar-option.selected {
+  background: var(--soft);
+  color: var(--text);
+  font-weight: 650;
+}
+
+.settings-note {
+  font-size: 11px;
+  line-height: 1.6;
+  color: var(--muted);
+  margin: 18px 0;
+}
+
+.settings-done {
+  margin-top: auto;
+  height: 42px;
+  flex-shrink: 0;
+  border: 1px solid var(--accent);
+  background: var(--accent);
+  color: var(--accent-contrast);
+  font-size: 12px;
+  font-weight: 600;
+  border-radius: 8px;
+}
+
+/* =========================================================
+   MODAIS ABNT (+)
+   ========================================================= */
+
+.abnt-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 9995;
+  background: var(--backdrop);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.abnt-modal {
+  width: 100%;
+  max-width: 420px;
+  max-height: calc(100dvh - 48px);
+  overflow-y: auto;
+  background: var(--surface-elevated);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 16px;
+  box-shadow: var(--popover-shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.abnt-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.abnt-menu-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.abnt-menu-grid button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 10px 8px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--control-bg);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.abnt-menu-grid button:hover {
+  background: var(--control-hover);
+}
+
+.abnt-input {
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 10px;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 13px;
+}
+
+.abnt-row {
+  display: grid;
+  grid-template-columns: 1fr 100px;
+  gap: 8px;
+}
+
+.abnt-submit {
+  width: 100%;
+  padding: 11px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--accent);
+  color: var(--accent-contrast);
+  font-weight: 700;
+  font-size: 13px;
+}
+
+.abnt-help-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text);
+}
+
+.abnt-help-body p {
+  margin: 0;
+}
+
+/* =========================================================
+   RESPONSIVIDADE — CELULARES (ATÉ 820px)
+   ========================================================= */
+
 @media (max-width: 820px) {
-  .editor-shell.toolbar-top .toolbar {
-    top: calc(env(safe-area-inset-top, 0px) + 58px) !important;
-    height: 46px !important;
-    align-items: center !important;
+  .home {
+    width: calc(100% - 32px);
+    padding-top: 18px;
   }
-  .toolbar-expand-btn {
-    top: calc(env(safe-area-inset-top, 0px) + 64px) !important;
+
+  .home-intro {
+    padding: 36px 0 24px;
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 18px;
+  }
+
+  .create-button {
+    width: 100%;
+  }
+
+  .document-list-head,
+  .document-row {
+    grid-template-columns: minmax(0, 1fr) 96px 34px;
+    gap: 8px;
+  }
+
+  .document-list-head {
+    font-size: 9px;
+  }
+
+  .document-row time {
+    font-size: 10px;
+  }
+
+  .home-footer {
+    font-size: 10px;
+    flex-direction: column;
+  }
+
+  .editor-header {
+    padding: 0 8px;
+    gap: 6px;
+  }
+
+  /* Barra Superior / Inferior compacta e expansível no celular (sem deslocar a folha) */
+  .editor-shell.toolbar-top {
+    padding-top: var(--toolbar-h);
+  }
+
+  .editor-shell.toolbar-bottom {
+    padding-bottom: var(--toolbar-h);
+  }
+
+  .editor-shell.toolbar-top .toolbar-bar {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 195;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .editor-shell.toolbar-bottom .toolbar-bar {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 195;
+    border-top: 1px solid var(--line);
+  }
+
+  .editor-shell.toolbar-top .toolbar,
+  .editor-shell.toolbar-bottom .toolbar {
+    position: relative;
+    display: flex;
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    align-items: center;
+    gap: 4px;
+    height: var(--toolbar-h);
+    min-height: var(--toolbar-h);
+    margin-right: 48px;
+    padding: 0 8px;
+    border: 0;
+    overflow-x: auto;
+    overflow-y: hidden;
+    background: var(--surface);
+    color: var(--text);
+    z-index: 190;
+  }
+
+  .editor-shell.toolbar-top .toolbar.is-expanded,
+  .editor-shell.toolbar-bottom .toolbar.is-expanded {
+    height: auto;
+    max-height: 44vh;
+    margin-right: 0;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    overflow-x: hidden;
+    overflow-y: auto;
+    padding: 8px 50px 10px 10px;
+    box-shadow: var(--popover-shadow);
+  }
+
+  .editor-shell.toolbar-top .toolbar-expand-btn,
+  .editor-shell.toolbar-bottom .toolbar-expand-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    position: absolute;
+    right: 7px;
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    background: var(--control-bg);
+    border: 1px solid var(--line);
+    color: var(--text);
+    font-size: 11px;
+    z-index: 210;
+  }
+
+  .editor-shell.toolbar-top .toolbar-expand-btn {
+    top: 6px;
+  }
+
+  .editor-shell.toolbar-bottom .toolbar-expand-btn {
+    bottom: 6px;
+  }
+
+  .editor-shell.toolbar-top .toolbar-bar.is-expanded .toolbar-expand-btn,
+  .editor-shell.toolbar-bottom .toolbar-bar.is-expanded .toolbar-expand-btn {
+    box-shadow: none;
+  }
+
+  /* Barras Laterais no celular: coluna fina e limpa sem cobrir a folha */
+  .editor-shell.toolbar-left .toolbar,
+  .editor-shell.toolbar-right .toolbar {
+    width: var(--side-toolbar-w);
+    min-width: var(--side-toolbar-w);
+    max-width: var(--side-toolbar-w);
+    padding: 8px 4px 16px;
+    background: var(--surface);
+    color: var(--text);
+  }
+
+  .editor-shell.toolbar-left .toolbar-expand-btn,
+  .editor-shell.toolbar-right .toolbar-expand-btn {
+    display: none;
+  }
+
+  .page-viewport {
+    padding: 14px 10px 64px;
+  }
+
+  .mt-meta-panel,
+  .mt-crop-panel {
+    position: fixed;
+    top: auto;
+    bottom: 16px;
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+    width: min(92vw, 340px);
+    z-index: 320;
+  }
+
+  .settings-panel {
+    width: 100%;
+    padding: 20px 18px 24px;
+  }
+}
+
+/* Modo paisagem compacto no celular */
+@media (orientation: landscape) and (max-height: 540px) {
+  :root {
+    --header-h: 46px;
+    --toolbar-h: 42px;
+  }
+
+  .editor-header {
+    padding: 0 10px;
   }
 }
 
 /* =========================================================
-   POLIMENTO FINAL: EXPORTAR POR CIMA + CANTO ▼ LIMPO
+   IMPRESSÃO / EXPORTAR PDF (A4 E VISUAL)
    ========================================================= */
-header,
-.editor-header,
-.export-menu,
-.export-dropdown,
-[class*="export-menu"] {
-  z-index: 120 !important;
-}
 
-@media (max-width: 820px) {
-  .editor-shell.toolbar-top .toolbar {
-    padding-right: 54px !important;
-    z-index: 50 !important;
+@media print {
+  @page {
+    size: A4;
+    margin: 3cm 2cm 2cm 3cm !important;
   }
 
-  .toolbar-expand-btn {
-    right: 0 !important;
-    width: 48px !important;
-    height: 46px !important;
-    top: calc(env(safe-area-inset-top, 0px) + 58px) !important;
-    border-radius: 0 !important;
-    background: linear-gradient(90deg, rgba(26, 26, 26, 0) 0%, #1a1a1a 28%, #1a1a1a 100%) !important;
-    border: none !important;
+  html,
+  body,
+  #root,
+  .app,
+  .workspace,
+  .editor-shell,
+  .page-viewport,
+  .paper-zoom-stage {
+    width: 100% !important;
+    min-width: 0 !important;
+    height: auto !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    display: block !important;
+  }
+
+  .editor-header,
+  .toolbar-bar,
+  .toolbar,
+  .settings-backdrop,
+  .export-control,
+  .plain-icon,
+  .abnt-bubble-menu,
+  .abnt-font-popover,
+  .abnt-ruler-dock,
+  .abnt-ruler-guide-line,
+  .abnt-table-bar,
+  .abnt-table-resize-handle,
+  .zoom-pill,
+  .mt-res-img-toolbar-wrap,
+  .mt-handle,
+  .mt-meta-panel,
+  .mt-crop-panel,
+  .mt-toc-toolbar,
+  .mt-toc-stale-badge,
+  .rm-pagination-gap,
+  .rm-page-header,
+  .rm-page-footer {
+    display: none !important;
+  }
+
+  .paper {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    transform: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  .mt-toc-block.is-selected .mt-toc-inner {
+    border-color: transparent !important;
+    background: transparent !important;
+  }
+
+  .paper .ProseMirror,
+  .paper .rm-with-pagination {
+    width: 100% !important;
+    min-height: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
     box-shadow: none !important;
-    z-index: 70 !important;
   }
 
-  .toolbar.is-expanded .toolbar-expand-btn {
-    width: 34px !important;
-    height: 34px !important;
-    border-radius: 8px !important;
-    background: #2b2b2b !important;
-    border: 1px solid rgba(255, 255, 255, 0.18) !important;
+  /* Exportação A4 acadêmica (papel branco, texto preto) */
+  html:not([data-export-mode="visual"]),
+  html:not([data-export-mode="visual"]) body,
+  html:not([data-export-mode="visual"]) .app,
+  html:not([data-export-mode="visual"]) .page-viewport,
+  html:not([data-export-mode="visual"]) .paper,
+  html:not([data-export-mode="visual"]) .paper .ProseMirror {
+    background: #ffffff !important;
+    background-image: none !important;
+    color: #000000 !important;
+  }
+
+  html:not([data-export-mode="visual"]) .document-content,
+  html:not([data-export-mode="visual"]) .document-content * {
+    color: #000000 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+
+  /* Exportação visual (preserva tema, papel de parede e cores) */
+  html[data-export-mode="visual"] {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  .abnt-biodata-footer {
+    position: static !important;
+    transform: none !important;
+    margin-top: 1.5cm !important;
+    padding-top: 6px !important;
+    max-width: 100% !important;
+    border-top: 1px solid currentColor !important;
+    page-break-inside: avoid !important;
   }
 }
