@@ -215,6 +215,22 @@ function AbntSummaryView({ node, updateAttributes, deleteNode, editor, getPos }:
     return () => window.removeEventListener('pointerdown', onOutside)
   }, [open])
 
+  // Sincroniza posições e números de página reais ao abrir um modelo de exemplo (itens iniciais com pos: 0)
+  useEffect(() => {
+    if (!editor || editor.isDestroyed) return
+    const needsInitialSync = items.some((it) => !it.pos || it.pos === 0)
+    if (!needsInitialSync) return
+    const timer = window.setTimeout(() => {
+      if (!editor || editor.isDestroyed) return
+      const pos = typeof getPos === 'function' ? getPos() : null
+      const fresh = collectSummaryItems(editor, pos)
+      if (fresh.length > 0) {
+        updateAttributes({ items: fresh })
+      }
+    }, 180)
+    return () => window.clearTimeout(timer)
+  }, [editor]) // eslint-disable-line react-hooks/exhaustive-deps
+
   // Detecta automaticamente quando seções ou páginas mudaram para avisar o usuário que pode atualizar
   useEffect(() => {
     if (!editor || editor.isDestroyed) return
@@ -271,6 +287,12 @@ function AbntSummaryView({ node, updateAttributes, deleteNode, editor, getPos }:
         className="mt-toc-inner"
         onClick={(e) => {
           e.stopPropagation()
+          try {
+            window.getSelection()?.removeAllRanges()
+            window.MobileTextAndroid?.dismissSelectionOverlay?.()
+          } catch {
+            // ignora
+          }
           setOpen(true)
         }}
       >

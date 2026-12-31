@@ -1,5 +1,7 @@
 import { Extension } from '@tiptap/core'
 import type { Editor } from '@tiptap/core'
+import { Plugin, PluginKey } from '@tiptap/pm/state'
+import { Decoration, DecorationSet } from '@tiptap/pm/view'
 import { Table } from '@tiptap/extension-table'
 import { TableCell } from '@tiptap/extension-table-cell'
 import { TableHeader } from '@tiptap/extension-table-header'
@@ -332,6 +334,55 @@ export function adjustActiveColumnWidth(editor: Editor, deltaPct: number): boole
 
   editor.view.dispatch(tr)
   return true
+}
+
+export const savedSelectionKey = new PluginKey<DecorationSet>('savedSelectionHighlight')
+
+/**
+ * Mantém um destaque visual discreto em CSS no trecho selecionado enquanto um menu/dropdown
+ * do app está aberto — permitindo dispensar o popup/alças nativas do Android sem perder
+ * visualmente qual texto será formatado.
+ */
+export const SavedSelectionHighlight = Extension.create({
+  name: 'savedSelectionHighlight',
+
+  addProseMirrorPlugins() {
+    return [
+      new Plugin<DecorationSet>({
+        key: savedSelectionKey,
+        state: {
+          init: () => DecorationSet.empty,
+          apply(tr, old) {
+            const meta = tr.getMeta(savedSelectionKey) as { from: number; to: number } | null | undefined
+            if (meta === null) return DecorationSet.empty
+            if (meta && meta.to > meta.from) {
+              const max = tr.doc.content.size
+              const from = Math.max(0, Math.min(max, meta.from))
+              const to = Math.max(from, Math.min(max, meta.to))
+              if (to > from) {
+                return DecorationSet.create(tr.doc, [
+                  Decoration.inline(from, to, { class: 'mt-saved-selection' }),
+                ])
+              }
+              return DecorationSet.empty
+            }
+            if (tr.docChanged) return old.map(tr.mapping, tr.doc)
+            return old
+          },
+        },
+        props: {
+          decorations(state) {
+            return savedSelectionKey.getState(state) ?? DecorationSet.empty
+          },
+        },
+      }),
+    ]
+  },
+})
+
+export function setSavedSelectionHighlight(editor: Editor | null, range: { from: number; to: number } | null): void {
+  if (!editor || editor.isDestroyed) return
+  editor.view.dispatch(editor.state.tr.setMeta(savedSelectionKey, range))
 }
 
 /**

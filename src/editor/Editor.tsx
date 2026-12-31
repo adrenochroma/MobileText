@@ -19,14 +19,18 @@ import {
   AbntTable,
   AbntTableCell,
   AbntTableHeader,
+  SavedSelectionHighlight,
   adjustActiveColumnWidth,
   adjustActiveTableWidth,
   findActiveTable,
   resetActiveTableColumns,
+  setSavedSelectionHighlight,
   updateActiveTableAttrs,
 } from './AbntExtensions'
 import AbntRuler from './AbntRuler'
 import { AbntSummary, insertOrUpdateSummary } from './AbntSummary'
+import HelpModal from './HelpModal'
+import type { DocumentTemplate } from '../data/templates'
 
 const A4_WIDTH = 794
 const A4_HEIGHT = 1123
@@ -95,6 +99,7 @@ type Props = {
   documentTextColor?: string
   documentFont?: string
   onRegisterBackHandler?: (handler: () => boolean) => void
+  onCreateFromTemplate?: (template: DocumentTemplate) => void
 }
 
 const supDigits = ['⁰', '¹', '²', '³', '⁴', '⁵', '⁶', '⁷', '⁸', '⁹']
@@ -110,6 +115,7 @@ export default function Editor({
   documentTextColor = 'auto',
   documentFont,
   onRegisterBackHandler,
+  onCreateFromTemplate,
 }: Props) {
   const fileInput = useRef<HTMLInputElement>(null)
   const viewportRef = useRef<HTMLDivElement>(null)
@@ -171,20 +177,22 @@ export default function Editor({
   const [tableHeaderRow, setTableHeaderRow] = useState(true)
   const [tableCellColor, setTableCellColor] = useState('#e8eae6')
 
+  const [baseFont, setBaseFont] = useState(() => resolveFontValue(documentFont))
   const [selectedFont, setSelectedFont] = useState(() => resolveFontValue(documentFont))
   const [fontSize, setFontSize] = useState(12)
   const [selectionMenu, setSelectionMenu] = useState<{ x: number; y: number } | null>(null)
 
   useEffect(() => {
     if (documentFont) {
-      setSelectedFont(resolveFontValue(documentFont))
+      const resolved = resolveFontValue(documentFont)
+      setBaseFont(resolved)
+      setSelectedFont(resolved)
     }
   }, [documentFont])
 
-  // Zoom responsivo (ajusta folha A4 à largura da tela ao abrir + zoom por pinça)
+  // Zoom responsivo (usa CSS zoom nativo para manter hit-testing e alças de seleção do Android 100% precisos)
   const [fitScale, setFitScale] = useState(1)
   const [zoomScale, setZoomScale] = useState<number | null>(null)
-  const [paperHeight, setPaperHeight] = useState(A4_HEIGHT)
   const scale = zoomScale ?? fitScale
   const currentScaleRef = useRef(scale)
   const fitScaleRef = useRef(fitScale)
@@ -204,27 +212,13 @@ export default function Editor({
       const padX = (parseFloat(style.paddingLeft) || 0) + (parseFloat(style.paddingRight) || 0)
       const availW = Math.max(240, vp.clientWidth - padX)
       const nextFit = Math.min(1, Math.max(MIN_ZOOM, Number(((availW - 4) / A4_WIDTH).toFixed(4))))
-      setFitScale(nextFit)
+      setFitScale((prev) => (prev === nextFit ? prev : nextFit))
     }
     updateFit()
     const observer = new ResizeObserver(updateFit)
     observer.observe(vp)
     return () => observer.disconnect()
   }, [toolbarPosition, showRuler])
-
-  // Mantém a altura do palco de zoom sincronizada com a altura real das páginas A4
-  useEffect(() => {
-    const paper = paperRef.current
-    if (!paper) return
-    const syncHeight = () => {
-      const nextH = Math.max(A4_HEIGHT, Math.ceil(paper.scrollHeight))
-      setPaperHeight(nextH)
-    }
-    syncHeight()
-    const observer = new ResizeObserver(syncHeight)
-    observer.observe(paper)
-    return () => observer.disconnect()
-  }, [])
 
   // Fecha menus de barra ao clicar fora
   useEffect(() => {
@@ -273,6 +267,7 @@ export default function Editor({
     () => [
       StarterKit,
       AbntParagraphFormat,
+      SavedSelectionHighlight,
       FontSize,
       FontFamily,
       AbntTable.configure({ resizable: false }),
@@ -327,8 +322,11 @@ export default function Editor({
 
       const { from, to } = editor.state.selection
       const isCellSelection = '$anchorCell' in editor.state.selection
-      if (from === to || isCellSelection) {
-        setSelectionMenu(null)
+      const isMobileOrTouch =
+        window.innerWidth <= 820 || window.matchMedia?.('(pointer: coarse)').matches
+
+      if (from === to || isCellSelection || isMobileOrTouch) {
+        setSelectionMenu((prev) => (prev === null ? prev : null))
         return
       }
       const domSel = window.getSelection()
@@ -342,7 +340,7 @@ export default function Editor({
         (domSel.anchorNode &&
           (domSel.anchorNode instanceof Element ? domSel.anchorNode : domSel.anchorNode.parentElement)?.closest('.mt-res-img, .mt-toc-block'))
       ) {
-        setSelectionMenu(null)
+        setSelectionMenu((prev) => (prev === null ? prev : null))
         return
       }
       const rect = domSel.getRangeAt(0).getBoundingClientRect()
@@ -350,15 +348,20 @@ export default function Editor({
       const attrs = editor.getAttributes('textStyle') as { fontSize?: string; fontFamily?: string }
       if (attrs.fontSize) {
         const parsed = parseFloat(attrs.fontSize)
-        if (Number.isFinite(parsed)) setFontSize(parsed)
+        if (Number.isFinite(parsed)) setFontSize((prev) => (prev === parsed ? prev : parsed))
       } else {
         const domNode = domSel.anchorNode?.parentElement
         if (domNode) {
           const px = parseFloat(window.getComputedStyle(domNode).fontSize)
-          if (Number.isFinite(px)) setFontSize(Math.round(px * 0.75))
+          if (Number.isFinite(px)) {
+            const nextPt = Math.round(px * 0.75)
+            setFontSize((prev) => (prev === nextPt ? prev : nextPt))
+          }
         }
       }
-      if (attrs.fontFamily) setSelectedFont(attrs.fontFamily)
+      if (attrs.fontFamily) {
+        setSelectedFont((prev) => (prev === attrs.fontFamily ? prev : attrs.fontFamily!))
+      }
       setSelectionMenu({
         x: rect.left + rect.width / 2,
         y: Math.max(76, Math.min(window.innerHeight - 64, rect.top > 0 ? rect.top - 8 : rect.bottom + 44)),
@@ -366,37 +369,42 @@ export default function Editor({
     },
   })
 
-  // Sincroniza estado do parágrafo atual (para a Régua ABNT) e posição/tamanho da tabela ativa
+  const showRulerRef = useRef(showRuler)
+  showRulerRef.current = showRuler
+
+  // Sincroniza estado do parágrafo atual (quando a Régua está aberta) e posição/tamanho da tabela ativa
   const syncEditorUiState = useCallback(() => {
     if (!editor || editor.isDestroyed) return
 
-    // 1. Formatação do parágrafo atual (Régua ABNT)
-    const pAttrs = editor.getAttributes('paragraph') as {
-      firstLineIndent?: number | null
-      leftIndent?: number | null
-      lineHeight?: string | null
-    }
-    const insideSpecialContainer =
-      editor.isActive('blockquote') ||
-      editor.isActive('bulletList') ||
-      editor.isActive('orderedList') ||
-      editor.isActive('table')
-    const defaultIndent = insideSpecialContainer ? 0 : 1.25
-    const firstLine =
-      pAttrs.firstLineIndent !== null && pAttrs.firstLineIndent !== undefined
-        ? Number(pAttrs.firstLineIndent)
-        : defaultIndent
-    const leftInd =
-      pAttrs.leftIndent !== null && pAttrs.leftIndent !== undefined
-        ? Number(pAttrs.leftIndent)
-        : 0
-    const lh = pAttrs.lineHeight ? String(pAttrs.lineHeight) : '1.5'
+    // 1. Formatação do parágrafo atual (só atualiza estado se a Régua ABNT estiver visível)
+    if (showRulerRef.current) {
+      const pAttrs = editor.getAttributes('paragraph') as {
+        firstLineIndent?: number | null
+        leftIndent?: number | null
+        lineHeight?: string | null
+      }
+      const insideSpecialContainer =
+        editor.isActive('blockquote') ||
+        editor.isActive('bulletList') ||
+        editor.isActive('orderedList') ||
+        editor.isActive('table')
+      const defaultIndent = insideSpecialContainer ? 0 : 1.25
+      const firstLine =
+        pAttrs.firstLineIndent !== null && pAttrs.firstLineIndent !== undefined
+          ? Number(pAttrs.firstLineIndent)
+          : defaultIndent
+      const leftInd =
+        pAttrs.leftIndent !== null && pAttrs.leftIndent !== undefined
+          ? Number(pAttrs.leftIndent)
+          : 0
+      const lh = pAttrs.lineHeight ? String(pAttrs.lineHeight) : '1.5'
 
-    setParaFormat((prev) =>
-      prev.firstLineIndent === firstLine && prev.leftIndent === leftInd && prev.lineHeight === lh
-        ? prev
-        : { firstLineIndent: firstLine, leftIndent: leftInd, lineHeight: lh },
-    )
+      setParaFormat((prev) =>
+        prev.firstLineIndent === firstLine && prev.leftIndent === leftInd && prev.lineHeight === lh
+          ? prev
+          : { firstLineIndent: firstLine, leftIndent: leftInd, lineHeight: lh },
+      )
+    }
 
     // 2. Tabela ativa (barra persistente e colada na tabela + alça lateral de redimensionamento)
     const found = findActiveTable(editor)
@@ -417,7 +425,7 @@ export default function Editor({
     const tRect = tableEl.getBoundingClientRect()
     const vpRect = vp.getBoundingClientRect()
     const pRect = paper.getBoundingClientRect()
-    const curScale = currentScaleRef.current || 1
+    const curScale = pRect.width / A4_WIDTH || currentScaleRef.current || 1
 
     const spaceAbove = tRect.top - vpRect.top
     const spaceBelow = vpRect.bottom - tRect.bottom
@@ -483,6 +491,80 @@ export default function Editor({
 
   syncEditorUiStateRef.current = syncEditorUiState
 
+  // Lida de forma limpa com abertura/fechamento do teclado virtual (APK Android + navegadores mobile)
+  useEffect(() => {
+    const keepShellPinned = () => {
+      window.scrollTo(0, 0)
+      const rootEl = document.getElementById('root')
+      if (rootEl && rootEl.scrollTop !== 0) rootEl.scrollTop = 0
+    }
+
+    const scrollCaretIntoViewport = () => {
+      const vp = viewportRef.current
+      if (!vp || !editor || editor.isDestroyed) return
+      const domSel = window.getSelection()
+      if (!domSel || domSel.rangeCount === 0) return
+      const range = domSel.getRangeAt(0)
+      const rect = range.getBoundingClientRect()
+      if (!rect || (rect.top === 0 && rect.bottom === 0 && rect.height === 0)) return
+      const vpRect = vp.getBoundingClientRect()
+      if (rect.bottom > vpRect.bottom - 20) {
+        vp.scrollTop += rect.bottom - vpRect.bottom + 44
+      } else if (rect.top < vpRect.top + 12) {
+        vp.scrollTop -= vpRect.top - rect.top + 28
+      }
+    }
+
+    const handleKeyboardChange = (visible: boolean) => {
+      keepShellPinned()
+      if (visible) {
+        setToolbarExpanded(false)
+        setShowHeadingMenu(false)
+        window.requestAnimationFrame(() => {
+          keepShellPinned()
+          scrollCaretIntoViewport()
+          scheduleSyncUiState()
+        })
+      } else {
+        window.requestAnimationFrame(() => {
+          keepShellPinned()
+          scheduleSyncUiState()
+        })
+      }
+    }
+
+    window.__mobileTextKeyboardChange = (visible: boolean) => {
+      handleKeyboardChange(visible)
+    }
+
+    const vv = window.visualViewport
+    let lastVvHeight = vv ? vv.height : window.innerHeight
+    const onVisualViewportChange = () => {
+      keepShellPinned()
+      if (!vv) return
+      const delta = lastVvHeight - vv.height
+      lastVvHeight = vv.height
+      // Fallback para navegador mobile fora do APK
+      if (!window.MobileTextAndroid) {
+        const kbOpen = window.innerHeight - vv.height > 140
+        document.documentElement.classList.toggle('keyboard-open', kbOpen)
+        if (kbOpen && delta > 80) {
+          handleKeyboardChange(true)
+        } else if (!kbOpen && delta < -80) {
+          handleKeyboardChange(false)
+        }
+      }
+    }
+
+    vv?.addEventListener('resize', onVisualViewportChange)
+    vv?.addEventListener('scroll', keepShellPinned)
+    return () => {
+      delete window.__mobileTextKeyboardChange
+      vv?.removeEventListener('resize', onVisualViewportChange)
+      vv?.removeEventListener('scroll', keepShellPinned)
+    }
+  }, [editor, scheduleSyncUiState])
+
   // Mantém a barra da tabela colada durante rolagem, zoom ou redimensionamento
   useEffect(() => {
     const vp = viewportRef.current
@@ -516,8 +598,60 @@ export default function Editor({
     return () => window.clearTimeout(timer)
   }, [editor, docId])
 
-  // Ao abrir qualquer modal, limpa seleção nativa do Android para evitar popup "Paste / Select all" sobre o modal
+  const savedSelectionRef = useRef<{ from: number; to: number } | null>(null)
+
+  const clearSavedSelection = useCallback(() => {
+    savedSelectionRef.current = null
+    setSavedSelectionHighlight(editor, null)
+  }, [editor])
+
+  const captureSelectionForOverlay = useCallback(() => {
+    if (!editor || editor.isDestroyed) return
+    const { from, to } = editor.state.selection
+    savedSelectionRef.current = { from, to }
+    if (to > from) {
+      setSavedSelectionHighlight(editor, { from, to })
+    }
+    try {
+      window.getSelection()?.removeAllRanges()
+      editor.commands.blur()
+      if (document.activeElement instanceof HTMLElement) {
+        document.activeElement.blur()
+      }
+      window.MobileTextAndroid?.dismissSelectionOverlay?.()
+    } catch {
+      // ignora
+    }
+  }, [editor])
+
+  const chainWithSavedSelection = useCallback(() => {
+    if (!editor) return null
+    const saved = savedSelectionRef.current
+    const chain = editor.chain().focus()
+    if (saved) {
+      const max = editor.state.doc.content.size
+      const from = Math.max(0, Math.min(max, saved.from))
+      const to = Math.max(from, Math.min(max, saved.to))
+      chain.setTextSelection({ from, to })
+    }
+    return chain
+  }, [editor])
+
+  // Ao abrir qualquer modal ou menu sobreposto do editor, bloqueia e fecha a barra/alças nativas do Android
   const anyModalOpen = showInsertMenu || showCitationModal || showAuthorModal || showTableModal || showHelpModal
+  const anyOverlayOpen = anyModalOpen || showHeadingMenu || showFontPopover || toolbarExpanded
+
+  useEffect(() => {
+    try {
+      window.MobileTextAndroid?.setOverlayOpen?.(anyOverlayOpen)
+    } catch {
+      // ignora
+    }
+    if (!anyOverlayOpen) {
+      clearSavedSelection()
+    }
+  }, [anyOverlayOpen, clearSavedSelection])
+
   useEffect(() => {
     if (!anyModalOpen) return
     try {
@@ -526,6 +660,7 @@ export default function Editor({
       if (document.activeElement instanceof HTMLElement && !document.activeElement.closest('.abnt-modal')) {
         document.activeElement.blur()
       }
+      window.MobileTextAndroid?.dismissSelectionOverlay?.()
     } catch {
       // ignora
     }
@@ -559,9 +694,16 @@ export default function Editor({
     showRuler,
   ])
 
-  // Toque longo (área vazia -> Inserir ABNT sem conflito com seleção do Android) + Zoom por pinça (2 dedos)
+  // Toque longo (área vazia longe do texto -> Inserir ABNT sem atrapalhar seleção do Android) + Zoom por pinça
   const longPressTimer = useRef<number | null>(null)
   const touchStartRef = useRef<{ x: number; y: number } | null>(null)
+  const lastTouchMetaRef = useRef<{ time: number; x: number; y: number; moved: boolean; duration: number }>({
+    time: 0,
+    x: 0,
+    y: 0,
+    moved: false,
+    duration: 0,
+  })
   const suppressContextMenuUntilRef = useRef<number>(0)
   const wasPinchingRef = useRef(false)
 
@@ -587,25 +729,7 @@ export default function Editor({
     const getTouchDistance = (t1: Touch, t2: Touch) =>
       Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY)
 
-    const onNativeTouchStart = (e: TouchEvent) => {
-      if (e.touches.length === 2) {
-        clearLongPress()
-        pinching = true
-        wasPinchingRef.current = true
-        const [t1, t2] = [e.touches[0], e.touches[1]]
-        startDist = Math.max(10, getTouchDistance(t1, t2))
-        startScale = currentScaleRef.current
-        vpRect = vp.getBoundingClientRect()
-        const midX = (t1.clientX + t2.clientX) / 2 - vpRect.left
-        const midY = (t1.clientY + t2.clientY) / 2 - vpRect.top
-        contentX = (vp.scrollLeft + midX) / startScale
-        contentY = (vp.scrollTop + midY) / startScale
-      } else if (e.touches.length > 2) {
-        clearLongPress()
-      }
-    }
-
-    const onNativeTouchMove = (e: TouchEvent) => {
+    const onPinchMove = (e: TouchEvent) => {
       if (!pinching || e.touches.length !== 2) return
       e.preventDefault()
       const [t1, t2] = [e.touches[0], e.touches[1]]
@@ -628,33 +752,89 @@ export default function Editor({
       }
     }
 
+    const stopPinch = () => {
+      if (!pinching) return
+      pinching = false
+      vp.removeEventListener('touchmove', onPinchMove)
+      if (Math.abs(currentScaleRef.current - fitScaleRef.current) < 0.025) {
+        setZoomScale(null)
+      }
+      window.setTimeout(() => {
+        wasPinchingRef.current = false
+      }, 160)
+    }
+
+    const onNativeTouchStart = (e: TouchEvent) => {
+      if (e.touches.length === 2) {
+        clearLongPress()
+        pinching = true
+        wasPinchingRef.current = true
+        const [t1, t2] = [e.touches[0], e.touches[1]]
+        startDist = Math.max(10, getTouchDistance(t1, t2))
+        startScale = currentScaleRef.current
+        vpRect = vp.getBoundingClientRect()
+        const midX = (t1.clientX + t2.clientX) / 2 - vpRect.left
+        const midY = (t1.clientY + t2.clientY) / 2 - vpRect.top
+        contentX = (vp.scrollLeft + midX) / startScale
+        contentY = (vp.scrollTop + midY) / startScale
+        // Só escuta touchmove non-passive durante pinça com 2 dedos (nunca intercepta seleção com 1 dedo!)
+        vp.addEventListener('touchmove', onPinchMove, { passive: false })
+      } else if (e.touches.length > 2) {
+        clearLongPress()
+        stopPinch()
+      }
+    }
+
     const onNativeTouchEnd = (e: TouchEvent) => {
       if (pinching && e.touches.length < 2) {
-        pinching = false
-        if (Math.abs(currentScaleRef.current - fitScaleRef.current) < 0.025) {
-          setZoomScale(null)
-        }
-        window.setTimeout(() => {
-          wasPinchingRef.current = false
-        }, 160)
+        stopPinch()
       }
     }
 
     vp.addEventListener('touchstart', onNativeTouchStart, { passive: true })
-    vp.addEventListener('touchmove', onNativeTouchMove, { passive: false })
     vp.addEventListener('touchend', onNativeTouchEnd, { passive: true })
     vp.addEventListener('touchcancel', onNativeTouchEnd, { passive: true })
     return () => {
       vp.removeEventListener('touchstart', onNativeTouchStart)
-      vp.removeEventListener('touchmove', onNativeTouchMove)
+      vp.removeEventListener('touchmove', onPinchMove)
       vp.removeEventListener('touchend', onNativeTouchEnd)
       vp.removeEventListener('touchcancel', onNativeTouchEnd)
     }
   }, [clearLongPress])
 
+  const isTouchNearWrittenText = (clientY: number, target: HTMLElement): boolean => {
+    const textBlock = target.closest('p, h1, h2, h3, blockquote, li, td, th, table')
+    if (textBlock && textBlock.textContent && textBlock.textContent.trim().length > 0) {
+      return true
+    }
+    const pm = paperRef.current?.querySelector('.ProseMirror')
+    if (!pm) return false
+    const blocks = Array.from(pm.querySelectorAll('p, h1, h2, h3, blockquote, ul, ol, table')) as HTMLElement[]
+    for (const block of blocks) {
+      if (!block.textContent || !block.textContent.trim()) continue
+      const r = block.getBoundingClientRect()
+      if (r.height > 0 && clientY >= r.top - 26 && clientY <= r.bottom + 26) {
+        return true
+      }
+    }
+    return false
+  }
+
   const handleViewportTouchStart = (e: React.TouchEvent) => {
     clearLongPress()
-    if (e.touches.length !== 1) return
+    if (e.touches.length !== 1) {
+      lastTouchMetaRef.current.moved = true
+      return
+    }
+
+    const t = e.touches[0]
+    lastTouchMetaRef.current = {
+      time: Date.now(),
+      x: t.clientX,
+      y: t.clientY,
+      moved: false,
+      duration: 0,
+    }
 
     const target = e.target as HTMLElement | null
     if (!target) return
@@ -667,17 +847,21 @@ export default function Editor({
       return
     }
 
-    // Se tocar diretamente em texto escrito ou tabela, deixa a seleção nativa do Android funcionar
-    const textBlock = target.closest('p, h1, h2, h3, blockquote, li, td, th')
-    const hasWrittenText = Boolean(textBlock && textBlock.textContent && textBlock.textContent.trim().length > 0)
-    if (hasWrittenText || target.closest('table')) return
+    // Se já houver texto selecionado ou o toque estiver em/perto de texto escrito,
+    // NÃO interferimos — deixa a seleção nativa do Android (alças, copiar/colar) 100% livre
+    const domSel = window.getSelection()
+    if (domSel && !domSel.isCollapsed) return
+    if (isTouchNearWrittenText(t.clientY, target)) return
 
-    const t = e.touches[0]
     touchStartRef.current = { x: t.clientX, y: t.clientY }
 
     longPressTimer.current = window.setTimeout(() => {
       longPressTimer.current = null
       touchStartRef.current = null
+      // Confirma novamente que o usuário não iniciou uma seleção de texto nesse intervalo
+      const currentSel = window.getSelection()
+      if (currentSel && !currentSel.isCollapsed) return
+
       suppressContextMenuUntilRef.current = Date.now() + 950
       try {
         window.getSelection()?.removeAllRanges()
@@ -692,41 +876,46 @@ export default function Editor({
       setShowFontPopover(false)
       setToolbarExpanded(false)
       setShowInsertMenu(true)
-    }, 420)
+    }, 480)
   }
 
   const handleViewportTouchMove = (e: React.TouchEvent) => {
     if (e.touches.length > 1) {
+      lastTouchMetaRef.current.moved = true
       clearLongPress()
       return
     }
-    if (!touchStartRef.current || longPressTimer.current === null) return
     const t = e.touches[0]
     if (!t) return
-    if (Math.hypot(t.clientX - touchStartRef.current.x, t.clientY - touchStartRef.current.y) > 10) {
+    if (Math.hypot(t.clientX - lastTouchMetaRef.current.x, t.clientY - lastTouchMetaRef.current.y) > 10) {
+      lastTouchMetaRef.current.moved = true
       clearLongPress()
     }
   }
 
-  const handleViewportContextMenu = (e: React.MouseEvent) => {
-    const target = e.target as HTMLElement | null
-    const textBlock = target?.closest('p, h1, h2, h3, blockquote, li, td, th')
-    const hasWrittenText = Boolean(textBlock && textBlock.textContent && textBlock.textContent.trim().length > 0)
+  const handleViewportTouchEnd = () => {
+    lastTouchMetaRef.current.duration = Date.now() - lastTouchMetaRef.current.time
+    clearLongPress()
+  }
 
-    if (Date.now() < suppressContextMenuUntilRef.current || anyModalOpen || (!hasWrittenText && !target?.closest('table'))) {
+  const handleViewportContextMenu = (e: React.MouseEvent) => {
+    // Só suprime o menu nativo do Android quando o NOSSO modal ABNT acabou de abrir por toque longo em área vazia
+    if (Date.now() < suppressContextMenuUntilRef.current || anyModalOpen) {
       e.preventDefault()
       e.stopPropagation()
-      try {
-        window.getSelection()?.removeAllRanges()
-      } catch {
-        // ignora
-      }
     }
   }
 
-  // Tocar em qualquer área livre da folha ativa imediatamente o cursor de edição
+  // Tocar rapidamente em área vazia da folha (sem seleção ativa) ativa o cursor de edição
   const handlePaperClick = (e: React.MouseEvent) => {
     if (!editor || wasPinchingRef.current || anyModalOpen) return
+
+    // Nunca desfaz uma seleção de texto ativa ou após gesto longo/arraste (alças do Android)
+    const domSel = window.getSelection()
+    if (domSel && !domSel.isCollapsed) return
+    if (editor.state.selection.from !== editor.state.selection.to) return
+    if (lastTouchMetaRef.current.moved || lastTouchMetaRef.current.duration > 280) return
+
     const target = e.target as HTMLElement | null
     if (!target) return
     if (
@@ -737,7 +926,7 @@ export default function Editor({
       return
     }
     const clickedDirectlyOnBlock = Boolean(target.closest('p, h1, h2, h3, blockquote, li, td, th, table'))
-    if (!clickedDirectlyOnBlock) {
+    if (!clickedDirectlyOnBlock && !isTouchNearWrittenText(e.clientY, target)) {
       editor.commands.focus('end')
     }
   }
@@ -756,7 +945,8 @@ export default function Editor({
     const startX = e.clientX
     const startWidthPct = activeTable.tableWidth
     const align = activeTable.tableAlign
-    const curScale = currentScaleRef.current || 1
+    const paperRect = paperRef.current?.getBoundingClientRect()
+    const curScale = (paperRect ? paperRect.width / A4_WIDTH : 0) || currentScaleRef.current || 1
     const directionFactor = align === 'center' ? 2 : align === 'right' ? -1 : 1
     let lastPct = startWidthPct
     setTableResizePct(startWidthPct)
@@ -814,14 +1004,44 @@ export default function Editor({
   const applyFont = (fontValue: string) => {
     setSelectedFont(fontValue)
     if (!editor) return
-    editor.chain().focus().setFontFamily(fontValue).run()
+    const saved = savedSelectionRef.current
+    const from = saved ? saved.from : editor.state.selection.from
+    const to = saved ? saved.to : editor.state.selection.to
+    if (from === to) {
+      setBaseFont(fontValue)
+    }
+    const chain = chainWithSavedSelection()
+    chain?.setFontFamily(fontValue).run()
+    if ((showFontPopover || toolbarExpanded) && saved && saved.to > saved.from) {
+      // Mantém destaque visual limpo sem reabrir o popup nativo do Android por cima do popover/barra expandida
+      try {
+        window.getSelection()?.removeAllRanges()
+        editor.commands.blur()
+        window.MobileTextAndroid?.dismissSelectionOverlay?.()
+      } catch {
+        // ignora
+      }
+      setSavedSelectionHighlight(editor, saved)
+    }
   }
 
   const applyFontSize = (nextSize: number) => {
     const clamped = Math.max(6, Math.min(72, Number.isFinite(nextSize) ? nextSize : 12))
     setFontSize(clamped)
     if (!editor) return
-    editor.chain().focus().setMark('textStyle', { fontSize: `${clamped}pt` }).run()
+    const saved = savedSelectionRef.current
+    const chain = chainWithSavedSelection()
+    chain?.setMark('textStyle', { fontSize: `${clamped}pt` }).run()
+    if ((showFontPopover || toolbarExpanded) && saved && saved.to > saved.from) {
+      try {
+        window.getSelection()?.removeAllRanges()
+        editor.commands.blur()
+        window.MobileTextAndroid?.dismissSelectionOverlay?.()
+      } catch {
+        // ignora
+      }
+      setSavedSelectionHighlight(editor, saved)
+    }
   }
 
   const stepZoom = (delta: number) => {
@@ -1031,23 +1251,21 @@ export default function Editor({
   if (!editor) return null
 
   const tools = [
-    { label: 'Desfazer', icon: Undo2, action: () => editor.chain().focus().undo().run(), disabled: !editor.can().undo() },
-    { label: 'Refazer', icon: Redo2, action: () => editor.chain().focus().redo().run(), disabled: !editor.can().redo() },
-    { label: 'Negrito', icon: Bold, action: () => editor.chain().focus().toggleBold().run(), active: editor.isActive('bold') },
-    { label: 'Itálico', icon: Italic, action: () => editor.chain().focus().toggleItalic().run(), active: editor.isActive('italic') },
-    { label: 'Sublinhado', icon: UnderlineIcon, action: () => editor.chain().focus().toggleUnderline().run(), active: editor.isActive('underline') },
-    { label: 'Tachado', icon: Strikethrough, action: () => editor.chain().focus().toggleStrike().run(), active: editor.isActive('strike') },
-    { label: 'Lista', icon: List, action: () => editor.chain().focus().toggleBulletList().run(), active: editor.isActive('bulletList') },
-    { label: 'Lista numerada', icon: ListOrdered, action: () => editor.chain().focus().toggleOrderedList().run(), active: editor.isActive('orderedList') },
-    { label: 'Citação', icon: Quote, action: () => editor.chain().focus().toggleBlockquote().run(), active: editor.isActive('blockquote') },
-    { label: 'Alinhar à esquerda', icon: AlignLeft, action: () => editor.chain().focus().setTextAlign('left').run(), active: editor.isActive({ textAlign: 'left' }) },
-    { label: 'Centralizar', icon: AlignCenter, action: () => editor.chain().focus().setTextAlign('center').run(), active: editor.isActive({ textAlign: 'center' }) },
-    { label: 'Alinhar à direita', icon: AlignRight, action: () => editor.chain().focus().setTextAlign('right').run(), active: editor.isActive({ textAlign: 'right' }) },
-    { label: 'Justificar', icon: AlignJustify, action: () => editor.chain().focus().setTextAlign('justify').run(), active: editor.isActive({ textAlign: 'justify' }) },
+    { label: 'Desfazer', icon: Undo2, action: () => { editor.chain().focus().undo().run(); clearSavedSelection() }, disabled: !editor.can().undo() },
+    { label: 'Refazer', icon: Redo2, action: () => { editor.chain().focus().redo().run(); clearSavedSelection() }, disabled: !editor.can().redo() },
+    { label: 'Negrito', icon: Bold, action: () => { chainWithSavedSelection()?.toggleBold().run(); if (toolbarExpanded) setToolbarExpanded(false) }, active: editor.isActive('bold') },
+    { label: 'Itálico', icon: Italic, action: () => { chainWithSavedSelection()?.toggleItalic().run(); if (toolbarExpanded) setToolbarExpanded(false) }, active: editor.isActive('italic') },
+    { label: 'Sublinhado', icon: UnderlineIcon, action: () => { chainWithSavedSelection()?.toggleUnderline().run(); if (toolbarExpanded) setToolbarExpanded(false) }, active: editor.isActive('underline') },
+    { label: 'Tachado', icon: Strikethrough, action: () => { chainWithSavedSelection()?.toggleStrike().run(); if (toolbarExpanded) setToolbarExpanded(false) }, active: editor.isActive('strike') },
+    { label: 'Lista', icon: List, action: () => { chainWithSavedSelection()?.toggleBulletList().run(); if (toolbarExpanded) setToolbarExpanded(false) }, active: editor.isActive('bulletList') },
+    { label: 'Lista numerada', icon: ListOrdered, action: () => { chainWithSavedSelection()?.toggleOrderedList().run(); if (toolbarExpanded) setToolbarExpanded(false) }, active: editor.isActive('orderedList') },
+    { label: 'Citação', icon: Quote, action: () => { chainWithSavedSelection()?.toggleBlockquote().run(); if (toolbarExpanded) setToolbarExpanded(false) }, active: editor.isActive('blockquote') },
+    { label: 'Alinhar à esquerda', icon: AlignLeft, action: () => { chainWithSavedSelection()?.setTextAlign('left').run(); if (toolbarExpanded) setToolbarExpanded(false) }, active: editor.isActive({ textAlign: 'left' }) },
+    { label: 'Centralizar', icon: AlignCenter, action: () => { chainWithSavedSelection()?.setTextAlign('center').run(); if (toolbarExpanded) setToolbarExpanded(false) }, active: editor.isActive({ textAlign: 'center' }) },
+    { label: 'Alinhar à direita', icon: AlignRight, action: () => { chainWithSavedSelection()?.setTextAlign('right').run(); if (toolbarExpanded) setToolbarExpanded(false) }, active: editor.isActive({ textAlign: 'right' }) },
+    { label: 'Justificar', icon: AlignJustify, action: () => { chainWithSavedSelection()?.setTextAlign('justify').run(); if (toolbarExpanded) setToolbarExpanded(false) }, active: editor.isActive({ textAlign: 'justify' }) },
   ]
 
-  const stageWidth = Math.round(A4_WIDTH * scale)
-  const stageHeight = Math.round(paperHeight * scale)
   const zoomPercent = Math.round(scale * 100)
 
   const handleTableBarMouseDown = (e: React.MouseEvent) => {
@@ -1059,7 +1277,13 @@ export default function Editor({
 
   return (
     <div className={`editor-shell toolbar-${toolbarPosition}`}>
-      <div className={`toolbar-bar${toolbarExpanded ? ' is-expanded' : ''}`}>
+      <div
+        className={`toolbar-bar${toolbarExpanded ? ' is-expanded' : ''}`}
+        onMouseDown={(e) => {
+          const tag = (e.target as HTMLElement).tagName
+          if (tag !== 'INPUT' && tag !== 'SELECT') e.preventDefault()
+        }}
+      >
         <div className={`toolbar${toolbarExpanded ? ' is-expanded' : ''}`} role="toolbar" aria-label="Formatação do texto">
           <div className="heading-dropdown">
             <button
@@ -1069,7 +1293,11 @@ export default function Editor({
               aria-expanded={showHeadingMenu}
               onClick={() => {
                 setShowFontPopover(false)
-                setShowHeadingMenu((v) => !v)
+                setShowHeadingMenu((v) => {
+                  const next = !v
+                  if (next) captureSelectionForOverlay()
+                  return next
+                })
               }}
             >
               <span>
@@ -1084,7 +1312,11 @@ export default function Editor({
                 <button
                   type="button"
                   className={editor.isActive('paragraph') && !editor.isActive('heading') ? 'active' : ''}
-                  onClick={() => { editor.chain().focus().setParagraph().run(); setShowHeadingMenu(false) }}
+                  onClick={() => {
+                    chainWithSavedSelection()?.setParagraph().run()
+                    clearSavedSelection()
+                    setShowHeadingMenu(false)
+                  }}
                 >
                   <span className="hm-normal">Texto normal</span>
                   <span className="hm-size">12pt</span>
@@ -1093,7 +1325,8 @@ export default function Editor({
                   type="button"
                   className={editor.isActive('heading', { level: 1 }) ? 'active' : ''}
                   onClick={() => {
-                    editor.chain().focus().setHeading({ level: 1 }).updateAttributes('heading', { isDocTitle: true }).setTextAlign('center').run()
+                    chainWithSavedSelection()?.setHeading({ level: 1 }).updateAttributes('heading', { isDocTitle: true }).setTextAlign('center').run()
+                    clearSavedSelection()
                     setShowHeadingMenu(false)
                   }}
                 >
@@ -1104,7 +1337,8 @@ export default function Editor({
                   type="button"
                   className={editor.isActive('heading', { level: 2 }) ? 'active' : ''}
                   onClick={() => {
-                    editor.chain().focus().setHeading({ level: 2 }).updateAttributes('heading', { isDocTitle: false }).setTextAlign('left').run()
+                    chainWithSavedSelection()?.setHeading({ level: 2 }).updateAttributes('heading', { isDocTitle: false }).setTextAlign('left').run()
+                    clearSavedSelection()
                     setShowHeadingMenu(false)
                   }}
                 >
@@ -1115,7 +1349,8 @@ export default function Editor({
                   type="button"
                   className={editor.isActive('heading', { level: 3 }) ? 'active' : ''}
                   onClick={() => {
-                    editor.chain().focus().setHeading({ level: 3 }).updateAttributes('heading', { isDocTitle: false }).setTextAlign('left').run()
+                    chainWithSavedSelection()?.setHeading({ level: 3 }).updateAttributes('heading', { isDocTitle: false }).setTextAlign('left').run()
+                    clearSavedSelection()
                     setShowHeadingMenu(false)
                   }}
                 >
@@ -1142,6 +1377,11 @@ export default function Editor({
             onClick={() => {
               setShowHeadingMenu(false)
               setShowFontPopover(false)
+              try {
+                window.MobileTextAndroid?.dismissSelectionOverlay?.()
+              } catch {
+                // ignora
+              }
               setShowRuler((v) => !v)
             }}
           >
@@ -1181,7 +1421,19 @@ export default function Editor({
             aria-label="Fonte e tamanho"
             onClick={() => {
               setShowHeadingMenu(false)
-              setShowFontPopover((v) => !v)
+              setShowFontPopover((v) => {
+                const next = !v
+                if (next && editor) {
+                  const attrs = editor.getAttributes('textStyle') as { fontSize?: string; fontFamily?: string }
+                  if (attrs.fontSize) {
+                    const parsed = parseFloat(attrs.fontSize)
+                    if (Number.isFinite(parsed)) setFontSize(parsed)
+                  }
+                  if (attrs.fontFamily) setSelectedFont(attrs.fontFamily)
+                  captureSelectionForOverlay()
+                }
+                return next
+              })
             }}
             style={{ fontSize: 12, fontWeight: 700 }}
           >
@@ -1206,7 +1458,11 @@ export default function Editor({
           onClick={() => {
             setShowHeadingMenu(false)
             setShowFontPopover(false)
-            setToolbarExpanded((v) => !v)
+            setToolbarExpanded((v) => {
+              const next = !v
+              if (next) captureSelectionForOverlay()
+              return next
+            })
           }}
           title={toolbarExpanded ? 'Recolher barra' : 'Mais opções'}
         >
@@ -1421,26 +1677,22 @@ export default function Editor({
           className="page-viewport"
           onTouchStart={handleViewportTouchStart}
           onTouchMove={handleViewportTouchMove}
-          onTouchEnd={clearLongPress}
-          onTouchCancel={clearLongPress}
+          onTouchEnd={handleViewportTouchEnd}
+          onTouchCancel={handleViewportTouchEnd}
           onContextMenu={handleViewportContextMenu}
         >
           <div
-            className="paper-zoom-stage"
-            style={{ width: `${stageWidth}px`, height: `${stageHeight}px` }}
+            ref={paperRef}
+            className="paper"
+            onClick={handlePaperClick}
+            style={{
+              fontFamily: baseFont,
+              zoom: scale,
+              '--paper-scale': scale,
+              '--document-font': baseFont,
+              '--document-text-color': documentTextColor === 'auto' ? 'var(--editor-auto-text)' : documentTextColor,
+            } as React.CSSProperties}
           >
-            <div
-              ref={paperRef}
-              className="paper"
-              onClick={handlePaperClick}
-              style={{
-                fontFamily: selectedFont,
-                transform: `scale(${scale})`,
-                '--paper-scale': scale,
-                '--document-font': selectedFont,
-                '--document-text-color': documentTextColor === 'auto' ? 'var(--editor-auto-text)' : documentTextColor,
-              } as React.CSSProperties}
-            >
               {/* Linha-guia vertical tracejada ao arrastar a Régua ABNT */}
               {rulerGuideCm !== null && (
                 <div
@@ -1506,7 +1758,6 @@ export default function Editor({
                   ))}
                 </div>
               )}
-            </div>
           </div>
         </div>
       </div>
@@ -1663,21 +1914,10 @@ export default function Editor({
       )}
 
       {showHelpModal && (
-        <div className="abnt-modal-backdrop" onClick={() => setShowHelpModal(false)}>
-          <div className="abnt-modal" onClick={(e) => e.stopPropagation()}>
-            <div className="abnt-modal-header">
-              <strong>Central de Ajuda ABNT</strong>
-              <button type="button" className="plain-icon" onClick={() => setShowHelpModal(false)}><X size={18} /></button>
-            </div>
-            <div className="abnt-help-body">
-              <p><strong>Sumário (NBR 6027):</strong> Insira pelo botão <strong>+</strong>. Toque no bloco do Sumário para clicar em <strong>Atualizar sumário</strong> sempre que editar ou adicionar seções, e escolher o preenchimento (<strong>Pontilhado</strong>, <strong>Tracejado</strong>, <strong>Linha reta</strong> ou <strong>Em branco</strong>). O título do artigo não entra no sumário.</p>
-              <p><strong>Régua e Recuo ABNT:</strong> Toque no ícone de <strong>Régua</strong> na barra para alternar entre <em>Sem recuo (0 cm)</em>, <em>Parágrafo ABNT (1,25 cm)</em> e <em>Citação (4 cm)</em> em 1 toque, ou arraste as alças <strong>1ª</strong> (primeira linha) e <strong>B</strong> (bloco) com encaixe magnético nos pontos verdes da ABNT.</p>
-              <p><strong>Tabelas:</strong> Toque em qualquer célula para abrir o menu colado à tabela. Use <strong>− / % / +</strong> ou arraste a alça lateral da tabela para esticar/reduzir, e <strong>Col − / = / +</strong> para ajustar colunas.</p>
-              <p><strong>Zoom na folha:</strong> Use o gesto de pinça com dois dedos sobre a página ou os botões <strong>− / % / +</strong> no canto inferior direito.</p>
-              <p><strong>Inserir elementos ABNT:</strong> Toque no botão <strong>+</strong> da barra de ferramentas ou segure em uma área vazia da folha.</p>
-            </div>
-          </div>
-        </div>
+        <HelpModal
+          onClose={() => setShowHelpModal(false)}
+          onCreateTemplate={onCreateFromTemplate}
+        />
       )}
     </div>
   )

@@ -40,6 +40,10 @@ function ResizableImageView({ node, updateAttributes, deleteNode, editor, getPos
   useEffect(() => {
     if (!open) return
     document.body.classList.add('mt-img-editing')
+    try {
+      window.getSelection()?.removeAllRanges()
+      ;(window as unknown as { MobileTextAndroid?: { dismissSelectionOverlay?: () => void } }).MobileTextAndroid?.dismissSelectionOverlay?.()
+    } catch {}
     const onOutside = (ev: PointerEvent) => {
       if (boxRef.current && !boxRef.current.contains(ev.target as Node)) {
         setOpen(false)
@@ -66,6 +70,8 @@ function ResizableImageView({ node, updateAttributes, deleteNode, editor, getPos
   const getPaperScale = () => {
     const paper = boxRef.current?.closest('.paper') as HTMLElement | null
     if (!paper) return 1
+    const rectWidth = paper.getBoundingClientRect().width
+    if (rectWidth > 0) return rectWidth / 794
     const val = parseFloat(window.getComputedStyle(paper).getPropertyValue('--paper-scale'))
     return Number.isFinite(val) && val > 0 ? val : 1
   }

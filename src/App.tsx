@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { ArrowLeft, FilePlus2, FileText, Moon, Plus, Search, Settings2, Sun, Trash2, X, Palette, Check, Download } from 'lucide-react'
+import { ArrowLeft, BookOpen, FilePlus2, FileText, HelpCircle, Moon, Plus, Search, Settings2, Sparkles, Sun, Trash2, X, Palette, Check, Download } from 'lucide-react'
 import Editor from './editor/Editor'
+import HelpModal from './editor/HelpModal'
+import ExportModal from './editor/ExportModal'
+import { DOCUMENT_TEMPLATES, type DocumentTemplate } from './data/templates'
 import { deleteDocument, getDocument, getDocuments, saveDocument } from './db/documents'
 import type { DocumentRecord } from './types'
 import appLogo from './assets/app-logo.png'
@@ -9,8 +12,14 @@ import './styles.css'
 declare global {
   interface Window {
     __mobileTextHandleBack?: () => boolean
+    __mobileTextKeyboardChange?: (visible: boolean, heightPx: number) => void
     MobileTextAndroid?: {
       setSystemBarsTheme?: (isDark: boolean) => void
+      setOverlayOpen?: (open: boolean) => void
+      dismissSelectionOverlay?: () => void
+      isNativeExportAvailable?: () => boolean
+      saveFile?: (base64Data: string, fileName: string, mimeType: string, callbackId: string) => void
+      shareFile?: (base64Data: string, fileName: string, mimeType: string, callbackId: string) => void
     }
   }
 }
@@ -21,9 +30,55 @@ const ACCENT_KEY = 'mobiletext-accent'
 const THEME_KEY = 'mobiletext-theme'
 const WALLPAPER_KEY = 'mobiletext-wallpaper'
 const WALLPAPER_WASH_KEY = 'mobiletext-wallpaper-wash'
+const WALLPAPER_INTENSITY_KEY = 'mobiletext-wallpaper-intensity'
 const FONT_KEY = 'mobiletext-font'
 const TOOLBAR_KEY = 'mobiletext-toolbar'
 const DOCUMENT_TEXT_COLOR_KEY = 'mobiletext-document-text-color'
+
+function getHexLuminance(hex: string): number | null {
+  const clean = hex.trim().replace(/^#/, '')
+  let r: number
+  let g: number
+  let b: number
+  if (clean.length === 3) {
+    r = parseInt(clean[0] + clean[0], 16)
+    g = parseInt(clean[1] + clean[1], 16)
+    b = parseInt(clean[2] + clean[2], 16)
+  } else if (clean.length === 6) {
+    r = parseInt(clean.slice(0, 2), 16)
+    g = parseInt(clean.slice(2, 4), 16)
+    b = parseInt(clean.slice(4, 6), 16)
+  } else {
+    return null
+  }
+  if (Number.isNaN(r) || Number.isNaN(g) || Number.isNaN(b)) return null
+  return (0.299 * r + 0.587 * g + 0.114 * b) / 255
+}
+
+function isLowContrastForTheme(color: string, isDark: boolean): boolean {
+  if (!color || color === 'auto') return false
+  const lum = getHexLuminance(color)
+  if (lum === null) return false
+  return isDark ? lum < 0.28 : lum > 0.68
+}
+
+function loadInitialWallpaperIntensity(): number {
+  const savedIntensity = localStorage.getItem(WALLPAPER_INTENSITY_KEY)
+  if (savedIntensity !== null) {
+    const num = Number(savedIntensity)
+    if (!Number.isNaN(num)) return Math.min(100, Math.max(0, Math.round(num)))
+  }
+  // Migração suave da configuração antiga (onde o valor antigo era invertido e estourava para branco)
+  const legacyWash = localStorage.getItem(WALLPAPER_WASH_KEY)
+  if (legacyWash !== null) {
+    const num = Number(legacyWash)
+    if (!Number.isNaN(num)) {
+      if (num >= 0.88) return 45
+      return Math.min(100, Math.max(10, Math.round((1 - num) * 100)))
+    }
+  }
+  return 45
+}
 
 export default function App() {
   const [documents, setDocuments] = useState<DocumentRecord[]>([])
@@ -33,27 +88,54 @@ export default function App() {
   const [accent, setAccent] = useState(() => localStorage.getItem(ACCENT_KEY) || '#343a36')
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [wallpaper, setWallpaper] = useState(() => localStorage.getItem(WALLPAPER_KEY) || '')
-  const [wallpaperWash, setWallpaperWash] = useState(() => Number(localStorage.getItem(WALLPAPER_WASH_KEY) ?? '0.82'))
+  const [wallpaperIntensity, setWallpaperIntensity] = useState<number>(loadInitialWallpaperIntensity)
   const [font, setFont] = useState(() => localStorage.getItem(FONT_KEY) || 'Times New Roman')
   const [toolbarPosition, setToolbarPosition] = useState(() => localStorage.getItem(TOOLBAR_KEY) || 'top')
-  const [documentTextColor, setDocumentTextColor] = useState(() => localStorage.getItem(DOCUMENT_TEXT_COLOR_KEY) || 'auto')
+  const [documentTextColor, setDocumentTextColor] = useState(() => {
+    const savedColor = localStorage.getItem(DOCUMENT_TEXT_COLOR_KEY) || 'auto'
+    const initialDark = localStorage.getItem(THEME_KEY) === 'dark'
+    if (savedColor !== 'auto' && isLowContrastForTheme(savedColor, initialDark)) {
+      return 'auto'
+    }
+    return savedColor
+  })
   const [exportMenuOpen, setExportMenuOpen] = useState(false)
+  const [templatesOpen, setTemplatesOpen] = useState(false)
+  const [homeHelpOpen, setHomeHelpOpen] = useState(false)
   const [saveState, setSaveState] = useState('Salvo neste dispositivo')
 
   const isDirtyRef = useRef(false)
   const currentRef = useRef<DocumentRecord | null>(null)
   const settingsOpenRef = useRef(false)
   const exportMenuOpenRef = useRef(false)
+  const templatesOpenRef = useRef(false)
+  const homeHelpOpenRef = useRef(false)
   const searchRef = useRef('')
   const editorBackHandlerRef = useRef<(() => boolean) | null>(null)
 
   currentRef.current = current
   settingsOpenRef.current = settingsOpen
   exportMenuOpenRef.current = exportMenuOpen
+  templatesOpenRef.current = templatesOpen
+  homeHelpOpenRef.current = homeHelpOpen
   searchRef.current = search
 
   const refresh = useCallback(async () => setDocuments(await getDocuments()), [])
   useEffect(() => { void refresh() }, [refresh])
+
+  // Trava a rolagem externa quando o editor está aberto (impede o teclado de empurrar o cabeçalho para fora)
+  useEffect(() => {
+    const inEditor = Boolean(current)
+    document.documentElement.classList.toggle('in-editor', inEditor)
+    if (inEditor) {
+      window.scrollTo(0, 0)
+      const rootEl = document.getElementById('root')
+      if (rootEl) rootEl.scrollTop = 0
+    }
+    return () => {
+      document.documentElement.classList.remove('in-editor')
+    }
+  }, [current])
 
   // Sincroniza o tema claro/escuro no <html>, <body>, meta theme-color e barras do sistema Android
   useEffect(() => {
@@ -79,11 +161,21 @@ export default function App() {
     localStorage.setItem(THEME_KEY, dark ? 'dark' : 'light')
     localStorage.setItem(ACCENT_KEY, accent)
     localStorage.setItem(WALLPAPER_KEY, wallpaper)
-    localStorage.setItem(WALLPAPER_WASH_KEY, String(wallpaperWash))
+    localStorage.setItem(WALLPAPER_INTENSITY_KEY, String(wallpaperIntensity))
     localStorage.setItem(FONT_KEY, font)
     localStorage.setItem(TOOLBAR_KEY, toolbarPosition)
     localStorage.setItem(DOCUMENT_TEXT_COLOR_KEY, documentTextColor)
-  }, [dark, accent, wallpaper, wallpaperWash, font, toolbarPosition, documentTextColor])
+  }, [dark, accent, wallpaper, wallpaperIntensity, font, toolbarPosition, documentTextColor])
+
+  const handleThemeChange = useCallback((nextDark: boolean) => {
+    setDark(nextDark)
+    setDocumentTextColor((prev) => {
+      if (prev !== 'auto' && isLowContrastForTheme(prev, nextDark)) {
+        return 'auto'
+      }
+      return prev
+    })
+  }, [])
 
   // Salva apenas quando houve edição real (evita gravar novamente logo ao abrir)
   useEffect(() => {
@@ -98,17 +190,25 @@ export default function App() {
     return () => window.clearTimeout(timeout)
   }, [current, refresh])
 
-  // Fecha o menu Exportar ao clicar fora
+  // Dispensa a barra/alças nativas de seleção do Android quando Exportar, Personalização ou Modais abrem
   useEffect(() => {
-    if (!exportMenuOpen) return
-    const handleOutside = (e: MouseEvent) => {
-      const target = e.target as HTMLElement | null
-      if (!target || target.closest('.export-control')) return
-      setExportMenuOpen(false)
+    const appOverlayOpen = exportMenuOpen || settingsOpen || templatesOpen || homeHelpOpen
+    if (appOverlayOpen) {
+      try {
+        window.getSelection()?.removeAllRanges()
+        if (document.activeElement instanceof HTMLElement) {
+          document.activeElement.blur()
+        }
+      } catch {
+        // ignora
+      }
     }
-    document.addEventListener('click', handleOutside)
-    return () => document.removeEventListener('click', handleOutside)
-  }, [exportMenuOpen])
+    try {
+      window.MobileTextAndroid?.setOverlayOpen?.(appOverlayOpen)
+    } catch {
+      // ignora
+    }
+  }, [exportMenuOpen, settingsOpen, templatesOpen, homeHelpOpen])
 
   const closeCurrentDocument = useCallback(async () => {
     const activeDoc = currentRef.current
@@ -125,6 +225,14 @@ export default function App() {
   // Integração com o botão/gesto Voltar do Android (MainActivity) e botão Voltar do navegador
   useEffect(() => {
     window.__mobileTextHandleBack = () => {
+      if (homeHelpOpenRef.current) {
+        setHomeHelpOpen(false)
+        return true
+      }
+      if (templatesOpenRef.current) {
+        setTemplatesOpen(false)
+        return true
+      }
       if (settingsOpenRef.current) {
         setSettingsOpen(false)
         return true
@@ -154,6 +262,14 @@ export default function App() {
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return
+      if (homeHelpOpenRef.current) {
+        setHomeHelpOpen(false)
+        return
+      }
+      if (templatesOpenRef.current) {
+        setTemplatesOpen(false)
+        return
+      }
       if (settingsOpenRef.current) {
         setSettingsOpen(false)
         return
@@ -200,6 +316,35 @@ export default function App() {
     openEditorWithHistory(document)
   }
 
+  const createDocumentFromTemplate = async (template: DocumentTemplate) => {
+    if (currentRef.current && isDirtyRef.current) {
+      await saveDocument(currentRef.current)
+      isDirtyRef.current = false
+    }
+    const now = Date.now()
+    const id = makeId()
+    const clonedContent = JSON.parse(JSON.stringify(template.content)) as Record<string, unknown>
+    if (template.authors && template.authors.length > 0) {
+      try {
+        window.localStorage.setItem(`mobiletext_abnt_authors_${id}`, JSON.stringify(template.authors))
+      } catch {
+        // ignora erro de quota
+      }
+    }
+    const document: DocumentRecord = {
+      id,
+      title: template.defaultTitle,
+      content: clonedContent,
+      createdAt: now,
+      updatedAt: now,
+    }
+    await saveDocument(document)
+    await refresh()
+    setTemplatesOpen(false)
+    setHomeHelpOpen(false)
+    openEditorWithHistory(document)
+  }
+
   const openDocument = async (id: string) => {
     const document = await getDocument(id)
     if (document) openEditorWithHistory(document)
@@ -212,9 +357,9 @@ export default function App() {
     await refresh()
   }
 
-  const exportDocument = (mode: 'a4' | 'visual') => {
+  const printDocument = () => {
     setExportMenuOpen(false)
-    document.documentElement.dataset.exportMode = mode
+    document.documentElement.dataset.exportMode = 'a4'
     const cleanup = () => {
       delete document.documentElement.dataset.exportMode
       window.removeEventListener('afterprint', cleanup)
@@ -224,6 +369,17 @@ export default function App() {
   }
 
   const filtered = useMemo(() => documents.filter((doc) => doc.title.toLowerCase().includes(search.toLowerCase())), [documents, search])
+
+  // Calcula transparências do véu sobre o papel de parede conforme a intensidade (0% = sutil, 100% = imagem vívida)
+  const intensityRatio = Math.min(1, Math.max(0, wallpaperIntensity / 100))
+  const workspaceWallpaperWash = wallpaper ? Number((0.9 - intensityRatio * 0.78).toFixed(3)) : 1
+  const homeWallpaperWash = wallpaper
+    ? Number((dark ? 0.9 - intensityRatio * 0.65 : 0.92 - intensityRatio * 0.42).toFixed(3))
+    : 1
+  const paperWallpaperWash = wallpaper
+    ? Number((dark ? 0.96 - intensityRatio * 0.34 : 0.98 - intensityRatio * 0.3).toFixed(3))
+    : 1
+  const textColorHasLowContrast = documentTextColor !== 'auto' && isLowContrastForTheme(documentTextColor, dark)
 
   const appClasses = [
     'app',
@@ -238,7 +394,9 @@ export default function App() {
       style={{
         '--user-accent': accent,
         '--wallpaper-image': wallpaper ? `url("${wallpaper}")` : 'none',
-        '--wallpaper-wash': wallpaperWash,
+        '--wallpaper-wash': workspaceWallpaperWash,
+        '--home-wallpaper-wash': homeWallpaperWash,
+        '--paper-wallpaper-wash': paperWallpaperWash,
         '--document-font': font,
       } as React.CSSProperties}
     >
@@ -266,26 +424,14 @@ export default function App() {
               <button
                 className="export-trigger"
                 aria-expanded={exportMenuOpen}
-                onClick={() => setExportMenuOpen((open) => {
-                  if (!open) setSettingsOpen(false)
-                  return !open
-                })}
+                onClick={() => {
+                  setSettingsOpen(false)
+                  setExportMenuOpen(true)
+                }}
               >
                 <Download size={16} />
                 <span>Exportar</span>
               </button>
-              {exportMenuOpen && (
-                <div className="export-menu" role="menu">
-                  <button role="menuitem" onClick={() => exportDocument('a4')}>
-                    <strong>Documento A4</strong>
-                    <small>Folha branca, pronta para impressão acadêmica</small>
-                  </button>
-                  <button role="menuitem" onClick={() => exportDocument('visual')}>
-                    <strong>Aparência do editor</strong>
-                    <small>Preserva tema, imagem de fundo e cor do texto</small>
-                  </button>
-                </div>
-              )}
             </div>
             <button
               className="plain-icon"
@@ -308,6 +454,7 @@ export default function App() {
             documentTextColor={documentTextColor}
             documentFont={font}
             onRegisterBackHandler={registerEditorBackHandler}
+            onCreateFromTemplate={(tpl) => void createDocumentFromTemplate(tpl)}
           />
         </section>
       ) : (
@@ -319,13 +466,23 @@ export default function App() {
               <span className="brand-divider" />
               <span className="eyebrow">ESCRITA LOCAL</span>
             </div>
-            <button
-              className="plain-icon"
-              aria-label="Personalizar aparência"
-              onClick={() => { setExportMenuOpen(false); setSettingsOpen(true) }}
-            >
-              <Settings2 size={19} />
-            </button>
+            <div className="home-header-actions">
+              <button
+                className="plain-icon"
+                aria-label="Guia acadêmico e ajuda ABNT"
+                title="Guia acadêmico e ajuda ABNT"
+                onClick={() => setHomeHelpOpen(true)}
+              >
+                <HelpCircle size={19} />
+              </button>
+              <button
+                className="plain-icon"
+                aria-label="Personalizar aparência"
+                onClick={() => { setExportMenuOpen(false); setSettingsOpen(true) }}
+              >
+                <Settings2 size={19} />
+              </button>
+            </div>
           </header>
           <section className="home-intro">
             <div>
@@ -333,10 +490,16 @@ export default function App() {
               <h1>Documentos</h1>
               <p className="intro-copy">Escreva e organize seus textos. Tudo permanece neste dispositivo.</p>
             </div>
-            <button className="create-button" onClick={() => void createDocument()}>
-              <Plus size={18} strokeWidth={2} />
-              <span>Novo documento</span>
-            </button>
+            <div className="home-actions">
+              <button className="secondary-button" onClick={() => setTemplatesOpen(true)}>
+                <Sparkles size={16} />
+                <span>Modelos de exemplo</span>
+              </button>
+              <button className="create-button" onClick={() => void createDocument()}>
+                <Plus size={18} strokeWidth={2} />
+                <span>Novo documento</span>
+              </button>
+            </div>
           </section>
           <div className="document-tools">
             <label className="search-field">
@@ -376,9 +539,14 @@ export default function App() {
               <h2>{search ? 'Nenhum documento encontrado' : 'Comece com uma página em branco'}</h2>
               <p>{search ? 'Experimente outro termo de busca.' : 'Crie seu primeiro documento. Ele será salvo automaticamente neste aparelho.'}</p>
               {!search && (
-                <button className="text-action" onClick={() => void createDocument()}>
-                  Criar documento <span>→</span>
-                </button>
+                <div className="empty-state-actions">
+                  <button className="text-action" onClick={() => void createDocument()}>
+                    Criar documento <span>→</span>
+                  </button>
+                  <button className="text-action is-subtle" onClick={() => setTemplatesOpen(true)}>
+                    Abrir página de exemplo ABNT <span>→</span>
+                  </button>
+                </div>
               )}
             </div>
           )}
@@ -387,6 +555,69 @@ export default function App() {
             <span>Seus arquivos não saem deste aparelho.</span>
           </footer>
         </section>
+      )}
+
+      {templatesOpen && (
+        <div className="abnt-modal-backdrop" onClick={() => setTemplatesOpen(false)}>
+          <div className="abnt-modal help-modal" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-labelledby="templates-modal-title">
+            <div className="abnt-modal-header">
+              <div className="help-title-lockup">
+                <BookOpen size={18} />
+                <strong id="templates-modal-title">Páginas de Exemplo e Tutoriais</strong>
+              </div>
+              <button type="button" className="plain-icon" aria-label="Fechar modelos" onClick={() => setTemplatesOpen(false)}>
+                <X size={18} />
+              </button>
+            </div>
+            <p className="help-intro">
+              Escolha um gênero acadêmico para abrir um documento completo, já formatado na ABNT e com explicações práticas dentro da própria folha.
+            </p>
+            <div className="help-scroll-area">
+              <div className="template-list">
+                {DOCUMENT_TEMPLATES.map((tpl) => (
+                  <article key={tpl.id} className="template-card">
+                    <div className="template-card-head">
+                      <strong>{tpl.name}</strong>
+                      <span className="template-badge">{tpl.badge}</span>
+                    </div>
+                    <p>{tpl.subtitle}</p>
+                    <div className="template-tags">
+                      {tpl.tags.map((tag) => (
+                        <span key={tag}>{tag}</span>
+                      ))}
+                    </div>
+                    <button
+                      type="button"
+                      className="template-use-btn"
+                      onClick={() => void createDocumentFromTemplate(tpl)}
+                    >
+                      <FilePlus2 size={15} />
+                      <span>Criar documento com este exemplo</span>
+                    </button>
+                  </article>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {exportMenuOpen && current && (
+        <ExportModal
+          docId={current.id}
+          title={current.title}
+          content={current.content}
+          fontFamily={font}
+          onClose={() => setExportMenuOpen(false)}
+          onPrintBrowser={printDocument}
+        />
+      )}
+
+      {homeHelpOpen && (
+        <HelpModal
+          onClose={() => setHomeHelpOpen(false)}
+          onCreateTemplate={(tpl) => void createDocumentFromTemplate(tpl)}
+        />
       )}
 
       {settingsOpen && (
@@ -409,10 +640,10 @@ export default function App() {
             <div className="setting-group">
               <span className="setting-label">Tema</span>
               <div className="theme-options">
-                <button className={!dark ? 'theme-option selected' : 'theme-option'} onClick={() => setDark(false)}>
+                <button className={!dark ? 'theme-option selected' : 'theme-option'} onClick={() => handleThemeChange(false)}>
                   <Sun size={18} />Claro {!dark && <Check size={15} />}
                 </button>
-                <button className={dark ? 'theme-option selected' : 'theme-option'} onClick={() => setDark(true)}>
+                <button className={dark ? 'theme-option selected' : 'theme-option'} onClick={() => handleThemeChange(true)}>
                   <Moon size={18} />Escuro {dark && <Check size={15} />}
                 </button>
               </div>
@@ -475,8 +706,15 @@ export default function App() {
               {wallpaper && (
                 <>
                   <label className="range-setting">
-                    <span>Intensidade do fundo</span>
-                    <input type="range" min="0.25" max="0.96" step="0.01" value={wallpaperWash} onChange={(event) => setWallpaperWash(Number(event.target.value))} />
+                    <span>Intensidade do fundo <strong>{wallpaperIntensity}%</strong></span>
+                    <input
+                      type="range"
+                      min="0"
+                      max="100"
+                      step="1"
+                      value={wallpaperIntensity}
+                      onChange={(event) => setWallpaperIntensity(Number(event.target.value))}
+                    />
                   </label>
                   <button className="remove-wallpaper" onClick={() => setWallpaper('')}>Remover imagem de fundo</button>
                 </>
@@ -500,7 +738,7 @@ export default function App() {
               <select
                 className="setting-select"
                 value={documentTextColor === 'auto' ? 'auto' : 'custom'}
-                onChange={(event) => setDocumentTextColor(event.target.value === 'auto' ? 'auto' : (dark ? '#f1f1ed' : '#1c1e1c'))}
+                onChange={(event) => setDocumentTextColor(event.target.value === 'auto' ? 'auto' : (dark ? '#f1f1ed' : '#111311'))}
               >
                 <option value="auto">Automática (acompanha o tema)</option>
                 <option value="custom">Personalizada</option>
@@ -510,6 +748,14 @@ export default function App() {
                   <span>Escolher cor da fonte</span>
                   <input type="color" value={documentTextColor} onChange={(event) => setDocumentTextColor(event.target.value)} aria-label="Escolher cor da fonte do documento" />
                 </label>
+              )}
+              {textColorHasLowContrast && (
+                <div className="contrast-warning">
+                  <span>Esta cor tem pouco contraste no modo {dark ? 'escuro' : 'claro'} e pode dificultar a leitura.</span>
+                  <button type="button" onClick={() => setDocumentTextColor('auto')}>
+                    Usar cor automática ({dark ? 'texto claro' : 'texto preto'})
+                  </button>
+                </div>
               )}
               <p className="setting-help">A cor escolhida afeta a visualização no editor. A exportação A4 usa texto preto para manter a leitura e a impressão convencionais.</p>
             </div>
